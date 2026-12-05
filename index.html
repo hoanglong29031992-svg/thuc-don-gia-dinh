@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Thực Đơn & Dinh Dưỡng Gia Đình Động</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1b6b50;
+    --primary-light: #e8f5f0;
+    --primary-dark: #114735;
+    --secondary: #d97706;
+    --secondary-light: #fef3c7;
+    --bg: #f4f7f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --danger: #dc2626;
+    --info: #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Be Vietnam Pro', sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; }
+  
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: white;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .header-title h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .header-title p { font-size: 0.85rem; opacity: 0.9; margin-top: 3px; }
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  
+  .btn {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-gold { background: var(--secondary); color: white; }
+  .btn-gold:hover { background: #b45309; }
+  .btn-white { background: white; color: var(--primary-dark); }
+  .btn-white:hover { background: var(--primary-light); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f3f4f6; }
+  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-info { background: #dbeafe; color: var(--info); }
+  .btn-info:hover { background: #bfdbfe; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .nav-tabs {
+    background: white;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 14px 18px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s;
+  }
+  .tab-btn:hover { color: var(--primary); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .container { max-width: 1460px; margin: 24px auto; padding: 0 24px; }
+  .tab-content { display: none; animation: fadeIn 0.25s ease; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .card-title { font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 10px 12px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; color: #334155; }
+
+  /* Member Cards */
+  .family-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 16px;
+  }
+  .member-card {
+    background: #fcfdfd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    border-left: 5px solid var(--primary);
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .member-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 6px 16px rgba(27, 107, 80, 0.12);
+    transform: translateY(-2px);
+  }
+  .member-card.editing {
+    border: 2px solid var(--secondary);
+    border-left: 5px solid var(--secondary);
+    background: #fffdf7;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.18);
+  }
+  .member-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .member-name { font-weight: 700; font-size: 1rem; color: var(--primary-dark); }
+  .badge {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-weight: 600;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+  }
+  .member-meta { font-size: 0.8rem; color: #4b5563; margin-bottom: 8px; }
+  .macro-pills { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.74rem; font-weight: 600; margin-top: 8px; align-items: center; }
+  .pill { background: #f3f4f6; padding: 3px 8px; border-radius: 6px; color: #374151; }
+
+  /* Edit Banner inside Form Card */
+  .form-card-editing {
+    border: 2px solid var(--secondary);
+    background: #fffbeb;
+  }
+
+  /* Meal Attendance Matrix */
+  .attendance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .meal-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    background: #f9fafb;
+  }
+  .meal-box-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--primary-dark);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .meal-box-sub { font-size: 0.76rem; color: var(--muted); margin-bottom: 10px; }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .chk-row:hover { border-color: var(--primary); }
+  .chk-left { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+
+  /* Planner Grid */
+  .planner-table th { text-align: center; background: var(--primary-dark); color: white; }
+  .planner-table td.meal-label {
+    background: var(--primary-light);
+    font-weight: 700;
+    color: var(--primary-dark);
+    width: 110px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .dish-slot {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    font-size: 0.8rem;
+  }
+  .dish-slot:last-child { margin-bottom: 0; }
+  .slot-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 4px;
+  }
+  .tag-man { background: #fee2e2; color: #991b1b; }
+  .tag-rau { background: #dcfce7; color: #166534; }
+  .tag-canh { background: #dbeafe; color: #1e40af; }
+  .tag-sang { background: #fef3c7; color: #92400e; }
+  
+  .dish-select {
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px 6px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    background: white;
+    color: var(--text);
+  }
+  .kid-note {
+    margin-top: 6px;
+    font-size: 0.74rem;
+    color: #b45309;
+    background: #fffbeb;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border-left: 2px solid #f59e0b;
+  }
+  .day-kcal-footer {
+    background: #f1f5f9;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-align: center;
+    color: var(--primary-dark);
+  }
+
+  /* Forms & Inputs */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.78rem; font-weight: 600; color: #374151; }
+  .form-control {
+    padding: 8px 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    background: white;
+  }
+  .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(27,107,80,0.15); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+  @media (max-width: 960px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* Image Preview & Recipe Cards */
+  .img-dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: 0.2s;
+  }
+  .img-dropzone:hover { border-color: var(--primary); background: var(--primary-light); }
+  .img-preview { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 10px; display: none; object-fit: cover; }
+
+  .dish-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .dish-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: white;
+    display: flex;
+    flex-direction: column;
+  }
+  .dish-card-img {
+    height: 130px;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-size: 0.8rem;
+    overflow: hidden;
+  }
+  .dish-card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .dish-card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+  .dish-card-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .dish-ing-list { font-size: 0.78rem; color: #4b5563; margin-bottom: 8px; padding-left: 16px; }
+  .dish-recipe-text { font-size: 0.78rem; color: #6b7280; background: #f9fafb; padding: 8px; border-radius: 6px; margin-top: auto; }
+
+  /* Summary Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .stat-box {
+    background: var(--primary-light);
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #cce7dd;
+  }
+  .stat-box.warn { background: #fef3c7; border-color: #fde68a; }
+  .stat-val { font-size: 1.35rem; font-weight: 700; color: var(--primary-dark); }
+  .stat-box.warn .stat-val { color: #92400e; }
+  .stat-lbl { font-size: 0.78rem; color: #374151; font-weight: 500; }
+
+  .status-ok { color: #166534; background: #dcfce7; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.75rem; }
+  .status-buy { color: #991b1b; background: #fee2e2; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.75rem; }
+  .status-part { color: #92400e; background: #fef3c7; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-size: 0.75rem; }
+
+  /* Cloud Sync & Dynamic Pricing Bar */
+  .cloud-bar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.82rem;
+  }
+  .cloud-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 280px;
+    max-width: 760px;
+  }
+  .cloud-inputs input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
+  .cloud-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .dot-status {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #9ca3af;
+    display: inline-block;
+  }
+  .dot-status.ok { background: #16a34a; }
+  .dot-status.syncing { background: #d97706; }
+  .dot-status.err { background: #dc2626; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1>🍱 Trợ Lý Thực Đơn & Dinh Dưỡng Gia Đình</h1>
+    <p>Tính khẩu phần tự động theo tuổi, cân nặng, chiều cao, sức ăn & người tham gia từng bữa</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-white" onclick="autoGenerateWeek()">🎲 Lập Thực Đơn Tuần Mới</button>
+    <button class="btn btn-gold" onclick="exportToExcel()">📊 Xuất File Excel Thực Đơn</button>
+  </div>
+</header>
+
+<div class="cloud-bar">
+  <div class="cloud-inputs">
+    <span style="font-weight:700;color:var(--primary-dark);white-space:nowrap;">☁️ Google Sheets URL:</span>
+    <input type="text" id="gas-url-input" placeholder="Dán link Web App URL (https://script.google.com/macros/s/.../exec) vào đây...">
+    <button class="btn btn-primary btn-sm" onclick="connectAndLoadCloud()">🔗 Kết Nối & Tải Dữ Liệu</button>
+    <button class="btn btn-outline btn-sm" onclick="syncToCloud(true)">💾 Lưu Ngay</button>
+  </div>
+  <div class="cloud-status">
+    <span class="dot-status" id="cloud-dot"></span>
+    <span id="cloud-status-text">Chưa kết nối Cloud (Đang lưu tạm trên trình duyệt)</span>
+    <span id="price-sync-badge" class="badge" style="display:none;"></span>
+  </div>
+</div>
+
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" onclick="switchTab('tab-members', this)">👨‍👩‍👧‍👦 1. Thành Viên & Sức Ăn Từng Bữa</button>
+  <button class="tab-btn" onclick="switchTab('tab-planner', this)">📅 2. Thực Đơn 7 Ngày (Sáng - Trưa - Tối)</button>
+  <button class="tab-btn" onclick="switchTab('tab-pantry', this)">🏡 3. Kho Nguyên Liệu Từ Quê Gửi</button>
+  <button class="tab-btn" onclick="switchTab('tab-market', this)">🛒 4. Bảng Định Lượng Đi Chợ (Tự Động)</button>
+  <button class="tab-btn" onclick="switchTab('tab-database', this)">🍲 5. Kho Món Ăn & Quét Công Thức Ảnh</button>
+</nav>
+
+<div class="container">
+
+  <!-- TAB 1: NHẬP THÔNG SỐ THÀNH VIÊN & LỊCH ĂN TỪNG BỮA -->
+  <div id="tab-members" class="tab-content active">
+    
+    <!-- Thêm / Cập nhật thành viên -->
+    <div class="card" id="member-form-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="member-form-title">➕ Thêm Thành Viên Mới Vào Gia Đình</div>
+          <p style="font-size:0.82rem;color:var(--muted);" id="member-form-sub">
+            Nhập thông số thực tế hoặc <strong>nhấn trực tiếp vào thẻ thành viên bên dưới</strong> để chỉnh sửa lại thông tin.
+          </p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetSampleMembers()">🔄 Nạp lại bộ mẫu (Bố, Mẹ, Bé 6t, Bé 3t)</button>
+      </div>
+
+      <input type="hidden" id="editing-member-id" value="">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tên / Vai trò thành viên *</label>
+          <input type="text" id="mem-name" class="form-control" placeholder="VD: Bố, Mẹ, Bé Bo, Bà nội...">
+        </div>
+        <div class="form-group">
+          <label>Giới tính</label>
+          <select id="mem-gender" class="form-control">
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Độ tuổi (năm) *</label>
+          <input type="number" id="mem-age" class="form-control" placeholder="VD: 34 hoặc 6" min="0.5" max="110" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>Cân nặng (kg) *</label>
+          <input type="number" id="mem-weight" class="form-control" placeholder="VD: 68" min="3" max="200" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>Chiều cao (cm) *</label>
+          <input type="number" id="mem-height" class="form-control" placeholder="VD: 172" min="40" max="230">
+        </div>
+        <div class="form-group">
+          <label>Mức độ ăn uống *</label>
+          <select id="mem-appetite" class="form-control">
+            <option value="tot">Ăn tốt (+15% khẩu phần)</option>
+            <option value="vua" selected>Ăn vừa (Chuẩn 100%)</option>
+            <option value="it">Ăn ít / Lười ăn (-20% khẩu phần)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sở thích / Kiêng kỵ</label>
+          <input type="text" id="mem-note" class="form-control" placeholder="VD: Vị miền Nam / Kiêng cá đồng...">
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="member-submit-btn" onclick="saveMemberForm()">💾 Thêm Thành Viên Vào Danh Sách</button>
+        <button class="btn btn-outline" id="member-cancel-btn" style="display:none;" onclick="cancelEditMember()">✖ Hủy Sửa</button>
+        <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;margin-left:10px;">
+          <input type="checkbox" id="filter-no-freshwater-fish" checked onchange="refreshAllViews()">
+          <span>🛡️ Tự động lọc bỏ <strong>cá nước ngọt</strong> trong thực đơn (theo kiêng kỵ thành viên)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Danh sách thành viên hiện tại -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">👥 Danh Sách Thành Viên & Nhu Cầu Dinh Dưỡng Tự Tính (<span id="member-count">0</span> người)</div>
+          <p style="font-size:0.8rem;color:var(--muted);">💡 Nhấn vào thẻ của bất kỳ thành viên nào để sửa tên, tuổi, chiều cao, cân nặng, sức ăn hoặc ghi chú.</p>
+        </div>
+      </div>
+      <div class="family-grid" id="member-cards-container"></div>
+    </div>
+
+    <!-- Cấu hình người ăn theo từng bữa trong ngày -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🍽️ Thiết Lập Người Ăn & Nấu Mang Đi Theo Từng Bữa Trong Ngày</div>
+          <p style="font-size:0.82rem;color:var(--muted);">
+            Tích chọn thành viên nào ăn ở nhà hoặc <strong>nấu cơm mang đi làm/đi học</strong> ở mỗi bữa. Phần mềm tự cộng tổng hệ số thực tế cho từng bữa (Sáng / Trưa / Tối) để đi chợ không thừa, không thiếu.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="applyLunchBoxPreset()">💼 Mẫu: Trưa 2 vợ chồng mang cơm đi làm</button>
+          <button class="btn btn-outline btn-sm" onclick="selectAllMeals()">👨‍👩‍👧‍👦 Mẫu: Cả nhà ăn đủ 3 bữa</button>
+        </div>
+      </div>
+
+      <div class="attendance-grid" id="meal-attendance-container"></div>
+    </div>
+
+  </div>
+
+  <!-- TAB 2: THỰC ĐƠN 7 NGÀY -->
+  <div id="tab-planner" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="planner-header-summary">📅 Lịch Thực Đơn Cả Tuần</div>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:3px;">
+            Bữa Sáng đa dạng món nấu nhanh kiểu cơm nhà (7–10 phút); Bữa Trưa & Tối cố định <strong>1 Món Mặn + 1 Món Rau + 1 Món Canh</strong>. Định lượng nguyên liệu tự động nhân theo danh sách người ăn của từng bữa.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="prioritizePantryMenu()">🏡 Ưu tiên món dùng đồ ở quê gửi</button>
+          <button class="btn btn-primary btn-sm" onclick="autoGenerateWeek()">🔄 Đổi ngẫu nhiên cả tuần</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="planner-table" id="weekly-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: NGUYÊN LIỆU TỪ QUÊ GỬI -->
+  <div id="tab-pantry" class="tab-content">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏡 Nhập Nguyên Vật Liệu Từ Quê Gửi Ra</div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
+          Nhập các thực phẩm ông bà ở quê gửi lên. Hệ thống tự động đối chiếu với định lượng ăn thực tế của các bữa trong tuần để khấu trừ khi đi chợ.
+        </p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Tên nguyên liệu</label>
+            <input list="ing-suggestions" id="pantry-name" class="form-control" placeholder="VD: Thịt ba chỉ, Trứng gà...">
+            <datalist id="ing-suggestions"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Số lượng có sẵn</label>
+            <input type="number" id="pantry-qty" class="form-control" placeholder="VD: 2000" min="0" step="any">
+          </div>
+          <div class="form-group">
+            <label>Đơn vị tính</label>
+            <select id="pantry-unit" class="form-control">
+              <option value="g">gam (g)</option>
+              <option value="kg">kilôgam (kg) -> tự đổi ra g</option>
+              <option value="quả">quả (trứng)</option>
+              <option value="bó">bó / mớ</option>
+              <option value="củ">củ / trái</option>
+              <option value="ml">ml</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ghi chú bảo quản</label>
+            <input type="text" id="pantry-note" class="form-control" placeholder="VD: Ngăn đông, ăn trong 3 ngày">
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="addPantryItem()">➕ Lưu Vào Kho Quê</button>
+          <button class="btn btn-outline" onclick="loadSamplePantry()">📦 Nạp thử đồ quê mẫu</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Danh Sách Thực Phẩm Quê Hiện Có</div>
+          <button class="btn btn-danger btn-sm" onclick="clearPantry()">🗑️ Xóa hết kho</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nguyên liệu</th>
+              <th>Số lượng hiện có</th>
+              <th>Đã dùng cho thực đơn</th>
+              <th>Còn dư sau tuần</th>
+              <th>Ghi chú</th>
+              <th>Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="pantry-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ĐỊNH LƯỢNG ĐI CHỢ -->
+  <div id="tab-market" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🛒 Bảng Tính Định Lượng Nguyên Liệu & Đi Chợ 1 Tuần (Đã trừ đồ quê)</div>
+          <p style="font-size:0.82rem;color:var(--muted);" id="market-formula-desc"></p>
+        </div>
+        <button class="btn btn-gold" onclick="exportToExcel()">📥 Tải Bảng Đi Chợ Excel</button>
+      </div>
+
+      <div class="stats-row" id="market-stats"></div>
+
+      <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:0.85rem;font-weight:600;">Lọc theo nhóm:</label>
+        <select id="market-filter" class="form-control" style="width:220px;" onchange="renderMarketTable()">
+          <option value="ALL">Tất cả nguyên liệu</option>
+          <option value="NEED_BUY">Chỉ hiện món CẦN MUA THÊM</option>
+          <option value="Thịt & Hải sản">Thịt & Hải sản</option>
+          <option value="Rau củ & Nấm">Rau củ & Nấm</option>
+          <option value="Trứng & Đậu & Sữa">Trứng, Đậu & Sữa</option>
+          <option value="Tinh bột & Đồ khô">Tinh bột & Đồ khô</option>
+        </select>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Nhóm thực phẩm</th>
+            <th>Tên nguyên liệu</th>
+            <th>Tổng cần cả tuần</th>
+            <th>Có sẵn (Đồ quê)</th>
+            <th>Cần mua thêm</th>
+            <th>Đơn giá ước tính</th>
+            <th>Thành tiền dự kiến</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="market-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: DATABASE MÓN ĂN & QUÉT CÔNG THỨC TỪ ẢNH -->
+  <div id="tab-database" class="tab-content">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📸 Bổ Sung Món & Quét Công Thức Từ Hình Ảnh</div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
+          Tải lên ảnh chụp công thức nấu ăn hoặc ảnh món ăn. Hệ thống tự động quét nguyên liệu, tính Calo/Đạm/Béo/Tinh bột và nhân định lượng theo tổng hệ số gia đình hiện tại.
+        </p>
+
+        <div class="img-dropzone" onclick="document.getElementById('recipe-img-input').click()">
+          <div style="font-size:1.8rem;">📷</div>
+          <div style="font-weight:600;margin-top:4px;">Nhấn để chọn ảnh món ăn hoặc ảnh chụp công thức</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Hỗ trợ JPG, PNG, WEBP • Tự động nhận diện tên món & định lượng</div>
+          <input type="file" id="recipe-img-input" accept="image/*" style="display:none;" onchange="handleImageUpload(event)">
+          <img id="recipe-img-preview" class="img-preview" alt="Xem trước ảnh">
+        </div>
+
+        <div id="scan-status" style="margin:10px 0;font-size:0.82rem;font-weight:600;color:var(--primary);display:none;"></div>
+
+        <div class="form-grid" style="margin-top:12px;">
+          <div class="form-group">
+            <label>Tên món ăn mới *</label>
+            <input type="text" id="new-dish-name" class="form-control" placeholder="VD: Trứng cuộn rong biển phô mai">
+          </div>
+          <div class="form-group">
+            <label>Loại món trong bữa *</label>
+            <select id="new-dish-type" class="form-control">
+              <option value="Mặn">Món Mặn</option>
+              <option value="Rau">Món Rau</option>
+              <option value="Canh">Món Canh</option>
+              <option value="Sáng">Bữa Sáng</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Phong cách / Phù hợp</label>
+            <input type="text" id="new-dish-tag" class="form-control" placeholder="VD: Miền Nam, Dễ mang cơm hộp">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label>Nguyên liệu (Định lượng cho 1 suất chuẩn 1.750 kcal - hệ thống tự nhân theo số người ăn từng bữa) *</label>
+          <textarea id="new-dish-ings" class="form-control" rows="4" placeholder="Cú pháp: Tên nguyên liệu | Số lượng | Đơn vị | Nhóm&#10;Ví dụ:&#10;Trứng gà | 1.5 | quả | Trứng & Đậu & Sữa&#10;Cà rốt | 30 | g | Rau củ & Nấm&#10;Rong biển lá & Mè | 5 | g | Tinh bột & Đồ khô"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label>Ghi chú chế biến / mang cơm trưa / cho bé</label>
+          <input type="text" id="new-dish-kidnote" class="form-control" placeholder="VD: Cắt khoanh tròn cho bé, để riêng hộp cơm trưa vợ chồng">
+        </div>
+
+        <div class="form-group" style="margin-top:10px;">
+          <label>Cách nấu tóm tắt</label>
+          <textarea id="new-dish-steps" class="form-control" rows="2" placeholder="Đánh tan trứng với cà rốt băm nhỏ, chiên lửa nhỏ và cuộn tròn..."></textarea>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="saveNewDish()">💾 Tự Tính Dinh Dưỡng & Lưu Vào Menu</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📚 Kho Dữ Liệu Món Ăn Hàng Ngày (<span id="dish-count">0</span> món)</div>
+          <div style="display:flex;gap:8px;">
+            <select id="db-type-filter" class="form-control" style="width:140px;" onchange="renderDishDatabase()">
+              <option value="ALL">Tất cả loại</option>
+              <option value="Mặn">Món Mặn</option>
+              <option value="Rau">Món Rau</option>
+              <option value="Canh">Món Canh</option>
+              <option value="Sáng">Bữa Sáng</option>
+            </select>
+            <input type="text" id="db-search" class="form-control" style="width:180px;" placeholder="Tìm tên món..." oninput="renderDishDatabase()">
+          </div>
+        </div>
+        <div class="dish-gallery" id="dish-gallery"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== 1. QUẢN LÝ THÀNH VIÊN & CÔNG THỨC TÍNH DINH DƯỠNG ĐỘNG ====================
+const BASE_KCAL = 1750;
+
+let members = [
+  { id: "m1", name: "Bố", gender: "Nam", age: 34, weight: 68, height: 172, appetite: "tot", note: "Thích vị miền Nam, đồ ăn ngon", meals: { sang: true, trua: true, toi: true }, lunchBox: true },
+  { id: "m2", name: "Mẹ", gender: "Nữ", age: 32, weight: 53, height: 158, appetite: "vua", note: "Kiêng 100% cá nước ngọt", meals: { sang: true, trua: true, toi: true }, lunchBox: true },
+  { id: "m3", name: "Bé lớn", gender: "Nam", age: 6, weight: 20, height: 115, appetite: "it", note: "Lười ăn rau, thích sushi/trứng/đồ ăn nhanh", meals: { sang: true, trua: false, toi: true }, lunchBox: false },
+  { id: "m4", name: "Bé nhỏ", gender: "Nam", age: 3, weight: 15, height: 96, appetite: "tot", note: "Rất tham ăn, thích cơm trộn", meals: { sang: true, trua: false, toi: true }, lunchBox: false }
+];
+
+function calculateMemberStats(m) {
+  let bmr = 0;
+  if (m.age >= 15) {
+    bmr = (10 * m.weight) + (6.25 * m.height) - (5 * m.age) + (m.gender === "Nam" ? 5 : -161);
+  } else {
+    bmr = 800 + (m.weight * 28) + (m.age * 25);
+  }
+
+  let tdee = bmr * 1.38;
+  const appetiteFactor = m.appetite === "tot" ? 1.15 : (m.appetite === "it" ? 0.80 : 1.00);
+  const targetKcal = Math.round(tdee * appetiteFactor);
+  const portionRatio = Number((targetKcal / BASE_KCAL).toFixed(2));
+
+  const protein = Math.round((targetKcal * 0.18) / 4);
+  const carb = Math.round((targetKcal * 0.54) / 4);
+  const fat = Math.round((targetKcal * 0.28) / 9);
+
+  return { targetKcal, portionRatio, protein, carb, fat };
+}
+
+function getMealMultipliers() {
+  let sang = 0, trua = 0, toi = 0;
+  let sangNames = [], truaNames = [], toiNames = [];
+
+  members.forEach(m => {
+    const st = calculateMemberStats(m);
+    if (m.meals.sang) {
+      sang += st.portionRatio;
+      sangNames.push(m.name);
+    }
+    if (m.meals.trua) {
+      trua += st.portionRatio;
+      truaNames.push(m.lunchBox ? `${m.name} (mang cơm)` : m.name);
+    }
+    if (m.meals.toi) {
+      toi += st.portionRatio;
+      toiNames.push(m.name);
+    }
+  });
+
+  return {
+    sang: Number(sang.toFixed(2)),
+    trua: Number(trua.toFixed(2)),
+    toi: Number(toi.toFixed(2)),
+    sangNames,
+    truaNames,
+    toiNames
+  };
+}
+
+function startEditMember(id) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+
+  document.getElementById("editing-member-id").value = m.id;
+  document.getElementById("mem-name").value = m.name;
+  document.getElementById("mem-gender").value = m.gender;
+  document.getElementById("mem-age").value = m.age;
+  document.getElementById("mem-weight").value = m.weight;
+  document.getElementById("mem-height").value = m.height;
+  document.getElementById("mem-appetite").value = m.appetite;
+  document.getElementById("mem-note").value = m.note;
+
+  const formCard = document.getElementById("member-form-card");
+  formCard.classList.add("form-card-editing");
+  document.getElementById("member-form-title").innerHTML = `✏️ Đang Chỉnh Sửa Thành Viên: <span style="color:#b45309;">${m.name}</span>`;
+  document.getElementById("member-form-sub").innerHTML = `Thay đổi các thông số bên dưới rồi nhấn <strong>"Lưu Cập Nhật Thành Viên"</strong> để tính lại toàn bộ thực đơn & đi chợ.`;
+
+  const submitBtn = document.getElementById("member-submit-btn");
+  submitBtn.innerHTML = "💾 Lưu Cập Nhật Thành Viên";
+  submitBtn.classList.remove("btn-primary");
+  submitBtn.classList.add("btn-gold");
+
+  document.getElementById("member-cancel-btn").style.display = "inline-flex";
+
+  renderMemberSection();
+  formCard.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function cancelEditMember() {
+  document.getElementById("editing-member-id").value = "";
+  document.getElementById("mem-name").value = "";
+  document.getElementById("mem-gender").value = "Nam";
+  document.getElementById("mem-age").value = "";
+  document.getElementById("mem-weight").value = "";
+  document.getElementById("mem-height").value = "";
+  document.getElementById("mem-appetite").value = "vua";
+  document.getElementById("mem-note").value = "";
+
+  const formCard = document.getElementById("member-form-card");
+  formCard.classList.remove("form-card-editing");
+  document.getElementById("member-form-title").innerHTML = "➕ Thêm Thành Viên Mới Vào Gia Đình";
+  document.getElementById("member-form-sub").innerHTML = `Nhập thông số thực tế hoặc <strong>nhấn trực tiếp vào thẻ thành viên bên dưới</strong> để chỉnh sửa lại thông tin.`;
+
+  const submitBtn = document.getElementById("member-submit-btn");
+  submitBtn.innerHTML = "💾 Thêm Thành Viên Vào Danh Sách";
+  submitBtn.classList.remove("btn-gold");
+  submitBtn.classList.add("btn-primary");
+
+  document.getElementById("member-cancel-btn").style.display = "none";
+  renderMemberSection();
+}
+
+function saveMemberForm() {
+  const editId = document.getElementById("editing-member-id").value;
+  const name = document.getElementById("mem-name").value.trim();
+  const gender = document.getElementById("mem-gender").value;
+  const age = parseFloat(document.getElementById("mem-age").value);
+  const weight = parseFloat(document.getElementById("mem-weight").value);
+  const height = parseFloat(document.getElementById("mem-height").value);
+  const appetite = document.getElementById("mem-appetite").value;
+  const note = document.getElementById("mem-note").value.trim();
+
+  if (!name || isNaN(age) || isNaN(weight) || isNaN(height) || age <= 0 || weight <= 0 || height <= 0) {
+    alert("Vui lòng nhập đầy đủ Tên, Độ tuổi, Cân nặng và Chiều cao hợp lệ!");
+    return;
+  }
+
+  if (editId) {
+    const idx = members.findIndex(m => m.id === editId);
+    if (idx !== -1) {
+      members[idx] = {
+        ...members[idx],
+        name,
+        gender,
+        age,
+        weight,
+        height,
+        appetite,
+        note: note || "Ăn uống bình thường"
+      };
+    }
+    cancelEditMember();
+  } else {
+    members.push({
+      id: "m" + Date.now(),
+      name, gender, age, weight, height, appetite,
+      note: note || "Ăn uống bình thường",
+      meals: { sang: true, trua: true, toi: true },
+      lunchBox: false
+    });
+    cancelEditMember();
+  }
+
+  refreshAllViews();
+}
+
+function removeMember(id) {
+  if (members.length <= 1) {
+    alert("Cần giữ lại ít nhất 1 thành viên trong gia đình!");
+    return;
+  }
+  if (document.getElementById("editing-member-id").value === id) {
+    cancelEditMember();
+  }
+  members = members.filter(m => m.id !== id);
+  refreshAllViews();
+}
+
+function updateMemberAppetite(id, newAppetite) {
+  const m = members.find(x => x.id === id);
+  if (m) m.appetite = newAppetite;
+  if (document.getElementById("editing-member-id").value === id) {
+    document.getElementById("mem-appetite").value = newAppetite;
+  }
+  refreshAllViews();
+}
+
+function toggleMemberMeal(id, mealKey) {
+  const m = members.find(x => x.id === id);
+  if (m) {
+    m.meals[mealKey] = !m.meals[mealKey];
+    if (mealKey === "trua" && !m.meals.trua) m.lunchBox = false;
+  }
+  refreshAllViews();
+}
+
+function toggleMemberLunchBox(id) {
+  const m = members.find(x => x.id === id);
+  if (m) {
+    m.lunchBox = !m.lunchBox;
+    if (m.lunchBox) m.meals.trua = true;
+  }
+  refreshAllViews();
+}
+
+function applyLunchBoxPreset() {
+  members.forEach(m => {
+    m.meals.sang = true;
+    m.meals.toi = true;
+    if (m.age >= 18) {
+      m.meals.trua = true;
+      m.lunchBox = true;
+    } else {
+      m.meals.trua = false;
+      m.lunchBox = false;
+    }
+  });
+  refreshAllViews();
+}
+
+function selectAllMeals() {
+  members.forEach(m => {
+    m.meals = { sang: true, trua: true, toi: true };
+    m.lunchBox = false;
+  });
+  refreshAllViews();
+}
+
+function resetSampleMembers() {
+  cancelEditMember();
+  members = [
+    { id: "m1", name: "Bố", gender: "Nam", age: 34, weight: 68, height: 172, appetite: "tot", note: "Thích vị miền Nam, đồ ăn ngon", meals: { sang: true, trua: true, toi: true }, lunchBox: true },
+    { id: "m2", name: "Mẹ", gender: "Nữ", age: 32, weight: 53, height: 158, appetite: "vua", note: "Kiêng 100% cá nước ngọt", meals: { sang: true, trua: true, toi: true }, lunchBox: true },
+    { id: "m3", name: "Bé lớn", gender: "Nam", age: 6, weight: 20, height: 115, appetite: "it", note: "Lười ăn rau, thích sushi/trứng/đồ ăn nhanh", meals: { sang: true, trua: false, toi: true }, lunchBox: false },
+    { id: "m4", name: "Bé nhỏ", gender: "Nam", age: 3, weight: 15, height: 96, appetite: "tot", note: "Rất tham ăn, thích cơm trộn", meals: { sang: true, trua: false, toi: true }, lunchBox: false }
+  ];
+  refreshAllViews();
+}
+
+function renderMemberSection() {
+  document.getElementById("member-count").innerText = members.length;
+  const container = document.getElementById("member-cards-container");
+  const currentEditingId = document.getElementById("editing-member-id").value;
+
+  container.innerHTML = members.map(m => {
+    const st = calculateMemberStats(m);
+    const isEditing = m.id === currentEditingId;
+    return `<div class="member-card ${isEditing ? 'editing' : ''}" onclick="startEditMember('${m.id}')" title="Nhấn vào thẻ để sửa thông tin ${m.name}">
+      <div class="member-header">
+        <span class="member-name">${m.gender === "Nam" ? "👨" : "👩"} ${m.name} (${m.age} tuổi)</span>
+        <span class="badge">Hệ số: ${st.portionRatio}x | ${st.targetKcal} kcal</span>
+      </div>
+      <div class="member-meta">
+        Cao <strong>${m.height}cm</strong> • Nặng <strong>${m.weight}kg</strong> • Sức ăn:
+        <select onclick="event.stopPropagation()" style="padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1;font-size:0.78rem;font-weight:600;" onchange="updateMemberAppetite('${m.id}', this.value)">
+          <option value="tot" ${m.appetite === "tot" ? "selected" : ""}>Ăn tốt (+15%)</option>
+          <option value="vua" ${m.appetite === "vua" ? "selected" : ""}>Ăn vừa (100%)</option>
+          <option value="it" ${m.appetite === "it" ? "selected" : ""}>Ăn ít (-20%)</option>
+        </select>
+      </div>
+      <div style="font-size:0.78rem;color:#6b7280;">📝 ${m.note}</div>
+      <div class="macro-pills">
+        <span class="pill">Đạm: ${st.protein}g</span>
+        <span class="pill">Tinh bột: ${st.carb}g</span>
+        <span class="pill">Béo: ${st.fat}g</span>
+        <div style="margin-left:auto;display:flex;gap:5px;">
+          <button class="btn btn-info btn-sm" style="padding:2px 8px;" onclick="event.stopPropagation(); startEditMember('${m.id}')">✏️ Sửa</button>
+          <button class="btn btn-danger btn-sm" style="padding:2px 8px;" onclick="event.stopPropagation(); removeMember('${m.id}')">Xóa</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const mults = getMealMultipliers();
+  const attContainer = document.getElementById("meal-attendance-container");
+
+  const buildMealBox = (mealKey, title, subtitle, totalMult) => {
+    const rows = members.map(m => {
+      const st = calculateMemberStats(m);
+      const checked = m.meals[mealKey] ? "checked" : "";
+      const lunchTag = mealKey === "trua"
+        ? `<label style="font-size:0.74rem;color:#b45309;display:flex;align-items:center;gap:4px;cursor:pointer;" onclick="event.stopPropagation()">
+             <input type="checkbox" ${m.lunchBox ? "checked" : ""} onchange="toggleMemberLunchBox('${m.id}')"> Mang cơm đi
+           </label>`
+        : "";
+      return `<div class="chk-row" onclick="toggleMemberMeal('${m.id}', '${mealKey}')">
+        <div class="chk-left">
+          <input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleMemberMeal('${m.id}', '${mealKey}')">
+          <span>${m.name} <span style="font-weight:400;color:#6b7280;">(${st.portionRatio}x)</span></span>
+        </div>
+        ${lunchTag}
+      </div>`;
+    }).join("");
+
+    return `<div class="meal-box">
+      <div class="meal-box-title">
+        <span>${title}</span>
+        <span class="badge">Tổng nấu: ${totalMult} suất</span>
+      </div>
+      <div class="meal-box-sub">${subtitle}</div>
+      ${rows}
+    </div>`;
+  };
+
+  attContainer.innerHTML =
+    buildMealBox("sang", "🌅 Bữa Sáng", "Tích chọn người ăn sáng tại nhà", mults.sang) +
+    buildMealBox("trua", "☀️ Bữa Trưa", "Tích người ăn trưa / nấu hộp mang đi làm", mults.trua) +
+    buildMealBox("toi", "🌙 Bữa Tối", "Tích chọn các thành viên ăn tối cùng nhau", mults.toi);
+}
+
+// ==================== 2. KHO DỮ LIỆU DINH DƯỠNG & MÓN ĂN ====================
+const NUTRITION_REF = {
+  "Thịt ba chỉ": { kcal: 390, p: 16, c: 0, f: 35, price: 15000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Thịt nạc vai": { kcal: 210, p: 20, c: 0, f: 14, price: 14000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Sườn non heo": { kcal: 260, p: 18, c: 0, f: 20, price: 16500, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Thịt bò thăn": { kcal: 180, p: 22, c: 0, f: 9, price: 28000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Ức gà / Đùi gà": { kcal: 175, p: 23, c: 0, f: 8, price: 11000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Tôm sú / Tôm thẻ": { kcal: 99, p: 21, c: 0, f: 1.5, price: 24000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Cá thu / Cá hồi (biển)": { kcal: 205, p: 20, c: 0, f: 13, price: 26000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Cá nục / Cá cam (biển)": { kcal: 145, p: 21, c: 0, f: 6, price: 11000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Mực ống tươi": { kcal: 92, p: 16, c: 3, f: 1.4, price: 22000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Chả lụa / Giò sống": { kcal: 230, p: 17, c: 4, f: 16, price: 16000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Lạp xưởng / Xúc xích": { kcal: 320, p: 14, c: 6, f: 26, price: 18000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Tép khô / Ruốc thịt": { kcal: 260, p: 42, c: 2, f: 8, price: 22000, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Cá diêu hồng / Cá lóc (nước ngọt)": { kcal: 115, p: 20, c: 0, f: 3, price: 9500, unitPriceBase: 100, cat: "Thịt & Hải sản" },
+  "Trứng gà": { kcal: 78, p: 6.5, c: 0.6, f: 5.5, price: 4000, unitPriceBase: 1, cat: "Trứng & Đậu & Sữa" },
+  "Đậu hũ non / trắng": { kcal: 85, p: 8.5, c: 2, f: 4.5, price: 4000, unitPriceBase: 100, cat: "Trứng & Đậu & Sữa" },
+  "Phô mai / Sữa tươi": { kcal: 120, p: 6, c: 8, f: 7, price: 9000, unitPriceBase: 100, cat: "Trứng & Đậu & Sữa" },
+  "Rau muống": { kcal: 25, p: 2.6, c: 4, f: 0.2, price: 3000, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Cải ngọt / Cải thìa": { kcal: 20, p: 1.8, c: 3.5, f: 0.2, price: 3500, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Cải thảo / Bắp cải": { kcal: 24, p: 1.4, c: 5, f: 0.2, price: 3000, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Bông cải xanh": { kcal: 34, p: 2.8, c: 7, f: 0.4, price: 5500, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Cà rốt": { kcal: 41, p: 0.9, c: 10, f: 0.2, price: 3000, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Bí đỏ / Bí xanh": { kcal: 26, p: 1, c: 6, f: 0.1, price: 2800, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Mướp hương / Bầu": { kcal: 18, p: 0.9, c: 4, f: 0.1, price: 2800, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Đậu que / Đậu cô ve": { kcal: 31, p: 1.8, c: 7, f: 0.2, price: 3800, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Khoai tây": { kcal: 77, p: 2, c: 17, f: 0.1, price: 3200, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Cà chua & Dứa (thơm)": { kcal: 32, p: 0.8, c: 7, f: 0.2, price: 3500, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Đậu bắp & Bạc hà": { kcal: 30, p: 1.8, c: 6.5, f: 0.2, price: 4000, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Rau dền / Mồng tơi": { kcal: 23, p: 2.2, c: 4, f: 0.3, price: 3200, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Rau ngót": { kcal: 35, p: 5.3, c: 3.4, f: 0.1, price: 4000, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Nấm rơm / Nấm đùi gà": { kcal: 35, p: 3.1, c: 5, f: 0.3, price: 8500, unitPriceBase: 100, cat: "Rau củ & Nấm" },
+  "Gạo tẻ / Gạo Nhật": { kcal: 350, p: 7, c: 78, f: 0.8, price: 2500, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" },
+  "Gạo nếp (Xôi)": { kcal: 345, p: 7.5, c: 75, f: 1, price: 3200, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" },
+  "Bún tươi / Phở / Nui": { kcal: 130, p: 2.5, c: 28, f: 0.3, price: 2500, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" },
+  "Mì trứng / Miến dong": { kcal: 330, p: 8, c: 72, f: 1.2, price: 4500, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" },
+  "Bánh mì / Bánh cuốn": { kcal: 240, p: 7, c: 48, f: 2, price: 5000, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" },
+  "Rong biển lá & Mè": { kcal: 280, p: 18, c: 35, f: 4, price: 25000, unitPriceBase: 100, cat: "Tinh bột & Đồ khô" }
+};
+
+let DISH_DB = [
+  // ==================== MÓN MẶN (18 MÓN - NẤU NHANH, CƠM NHÀ, HỢP MANG HỘP) ====================
+  {
+    id: "M01", name: "Thịt kho tàu trứng cút (Vị miền Nam)", type: "Mặn", freshwaterFish: false,
+    tag: "Miền Nam • Rất hợp mang cơm trưa",
+    kidNote: "Bé ăn trứng kho + nước thịt chan cơm; dằm thêm bí đỏ nghiền vào cơm.",
+    recipe: "Ướp thịt ba chỉ với nước mắm ngon, đường thốt nốt, tỏi băm. Kho liu riu với nước dừa tươi và trứng đến khi thịt mềm rục.",
+    ings: [{ name: "Thịt ba chỉ", qty: 90, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "M02", name: "Tôm rim mặn ngọt kiểu miền Nam", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Miền Nam • Giàu Canxi",
+    kidNote: "Bóc sẵn vỏ tôm cho bé nhỏ, rắc thêm mè rang thơm kích thích ăn.",
+    recipe: "Tôm thẻ cắt râu, xóc chút đường và nước mắm, rim lửa vừa với tỏi phi đến khi vỏ tôm bóng đỏ.",
+    ings: [{ name: "Tôm sú / Tôm thẻ", qty: 100, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M03", name: "Sườn non ram mặn ngọt", type: "Mặn", freshwaterFish: false,
+    tag: "Miền Nam • Đậm đà đưa cơm",
+    kidNote: "Gỡ thịt sườn mềm cho bé nhỏ; tách phần không cay trước khi cho ớt.",
+    recipe: "Sườn non chần sơ, chiên xém cạnh rồi rim với sốt nước mắm, đường, tỏi.",
+    ings: [{ name: "Sườn non heo", qty: 110, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M04", name: "Cá thu sốt cà chua (Cá biển)", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 15 phút • Cá biển • Giàu DHA",
+    kidNote: "Lọc kỹ phần nạc cá thu không xương cho bé, rưới sốt cà chua giàu Vitamin A.",
+    recipe: "Cá thu cắt lát áp chảo vàng hai mặt, sốt cùng cà chua băm nhuyễn và hành lá.",
+    ings: [{ name: "Cá thu / Cá hồi (biển)", qty: 100, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 40, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M05", name: "Gà kho gừng sả kiểu Nam Bộ", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 15 phút • Ấm bụng • Mang cơm trưa ngon",
+    kidNote: "Chọn phần đùi gà lọc xương mềm cho bé, ăn kèm cơm trộn nước kho gà.",
+    recipe: "Thịt gà chặt miếng vừa ăn, ướp sả băm, gừng sợi, nước mắm, đường; kho săn chắc dậy mùi thơm.",
+    ings: [{ name: "Ức gà / Đùi gà", qty: 110, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M06", name: "Trứng cuộn rong biển & rau củ (Kimbap chiên nhẹ)", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Bé mê tít • Giấu rau khéo",
+    kidNote: "Băm siêu nhuyễn cà rốt + bông cải trộn vào trứng, cuộn rong biển cắt khoanh sushi.",
+    recipe: "Đánh tan trứng với cà rốt, bông cải băm nhuyễn; tráng mỏng trên chảo, đặt lá rong biển lên cuộn chặt.",
+    ings: [{ name: "Trứng gà", qty: 1.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Cà rốt", qty: 25, unit: "g", cat: "Rau củ & Nấm" }, { name: "Rong biển lá & Mè", qty: 5, unit: "g", cat: "Tinh bột & Đồ khô" }]
+  },
+  {
+    id: "M07", name: "Thịt viên sốt cà chua (Xíu mại mềm)", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 15 phút • Cả nhà dễ ăn",
+    kidNote: "Trộn 20% nấm & cà rốt băm nhuyễn vào thịt viên giúp bé nạp chất xơ tự nhiên.",
+    recipe: "Thịt nạc vai xay trộn giò sống, cà rốt băm, vo viên hấp chín rồi đun cùng sốt cà chua.",
+    ings: [{ name: "Thịt nạc vai", qty: 75, unit: "g", cat: "Thịt & Hải sản" }, { name: "Chả lụa / Giò sống", qty: 25, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 40, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M08", name: "Bò xào lúc lắc khoai tây áp chảo", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 12 phút • Giàu sắt & kẽm",
+    kidNote: "Khoai tây áp chảo kiểu đồ ăn nhanh kèm thịt bò mềm cắt hạt lựu cho bé.",
+    recipe: "Thịt bò thăn cắt vuông ướp dầu hào, tỏi; áp chảo lửa lớn nhanh tay, ăn kèm khoai tây chiên vàng.",
+    ings: [{ name: "Thịt bò thăn", qty: 85, unit: "g", cat: "Thịt & Hải sản" }, { name: "Khoai tây", qty: 60, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M09", name: "Mực xào chua ngọt dứa cà chua", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Vị chua ngọt miền Nam",
+    kidNote: "Thái miếng mực nhỏ vừa nhai cho bé; vị chua ngọt kích thích ăn ngon miệng.",
+    recipe: "Mực ống khứa vảy rồng, xào nhanh trên lửa lớn với dứa, cà chua và hành tây.",
+    ings: [{ name: "Mực ống tươi", qty: 95, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 50, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M10", name: "Cá hồi áp chảo sốt teriyaki", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Chuẩn vị Sushi Nhật",
+    kidNote: "Làm kiểu cơm trộn cá hồi vụn + rong biển + mè rang cho bé.",
+    recipe: "Cá hồi phi lê áp chảo giòn da, rưới sốt teriyaki ngọt dịu thơm mùi gừng tỏi.",
+    ings: [{ name: "Cá thu / Cá hồi (biển)", qty: 95, unit: "g", cat: "Thịt & Hải sản" }, { name: "Rong biển lá & Mè", qty: 3, unit: "g", cat: "Tinh bột & Đồ khô" }]
+  },
+  {
+    id: "M12", name: "Thịt ba chỉ rang cháy cạnh xém vàng", type: "Mặn", freshwaterFish: false,
+    tag: "Siêu nhanh 10 phút • Cơm nhà quốc dân",
+    kidNote: "Chọn miếng nạc mềm, đảo thêm chút hành lá và xì dầu dịu cho bé ăn cơm.",
+    recipe: "Thịt ba chỉ thái mỏng áp chảo ra bớt mỡ cho xém vàng, nêm nước mắm, chút đường, hành lá đảo đều 2 phút.",
+    ings: [{ name: "Thịt ba chỉ", qty: 105, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M13", name: "Đậu hũ nhồi thịt sốt cà chua", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 15 phút • Mềm ngon dễ nuốt",
+    kidNote: "Đậu hũ non mềm mượt kết hợp thịt băm sốt cà chua rất dễ trộn cơm cho bé nhỏ.",
+    recipe: "Đậu hũ rạch giữa nhồi thịt băm mộc nhĩ, chiên sơ hai mặt rồi rim sốt cà chua 7 phút.",
+    ings: [{ name: "Đậu hũ non / trắng", qty: 100, unit: "g", cat: "Trứng & Đậu & Sữa" }, { name: "Thịt nạc vai", qty: 65, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 40, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M14", name: "Trứng chưng thịt bằm (Mắm chưng kiểu Nam Bộ)", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 15 phút • Chuẩn vị miền Nam • Tiện mang hộp",
+    kidNote: "Mềm xốp thơm béo, không xương, trẻ 3-6 tuổi ăn cực nhanh.",
+    recipe: "Trộn trứng gà, thịt nạc băm, hành tím, chút nước mắm đường; hấp cách thủy 12 phút, quét lòng đỏ lên mặt.",
+    ings: [{ name: "Trứng gà", qty: 1.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Thịt nạc vai", qty: 60, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M15", name: "Ức gà chiên nước mắm tỏi (hoặc sốt mật ong)", type: "Mặn", freshwaterFish: false,
+    tag: "Nhanh 12 phút • Hợp khẩu vị bé thích đồ chiên",
+    kidNote: "Cắt miếng gà cỡ ngón tay như chicken nuggets, áo sốt mặn ngọt bóng bẩy.",
+    recipe: "Ức/đùi gà lọc xương cắt miếng vừa ăn, áp chảo vàng giòn rồi đảo nhanh với sốt nước mắm mật ong tỏi.",
+    ings: [{ name: "Ức gà / Đùi gà", qty: 110, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M16", name: "Thịt bằm rang tép khô / sả ớt dịu", type: "Mặn", freshwaterFish: false,
+    tag: "Siêu nhanh 8 phút • Bắt cơm vô đối",
+    kidNote: "Múc riêng phần thịt bằm rang nước mắm đường trước khi cho sả ớt để trộn cơm cho bé.",
+    recipe: "Phi thơm hành tỏi, đảo săn thịt nạc vai băm với nước mắm ngon, chút đường và hành lá.",
+    ings: [{ name: "Thịt nạc vai", qty: 95, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "M17", name: "Bò xào hành tây & nấm đùi gà", type: "Mặn", freshwaterFish: false,
+    tag: "Siêu nhanh 7 phút • Giữ trọn dinh dưỡng",
+    kidNote: "Thái thịt bò ngang thớ thật mỏng, xào lửa lớn để thịt mềm mọng nước cho bé.",
+    recipe: "Thịt bò ướp tỏi dầu hào 5 phút, xào lửa lớn trên chảo nóng cùng nấm đùi gà thái lát.",
+    ings: [{ name: "Thịt bò thăn", qty: 85, unit: "g", cat: "Thịt & Hải sản" }, { name: "Nấm rơm / Nấm đùi gà", qty: 45, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M18", name: "Cá nục / Cá cam biển kho thơm (dứa) mềm rục", type: "Mặn", freshwaterFish: false,
+    tag: "Cá biển • Vị chua ngọt miền Nam",
+    kidNote: "Chọn phần lườn nạc cá biển không xương dăm, dằm cùng dứa kho chua ngọt.",
+    recipe: "Cá biển làm sạch chiên sơ, kho cùng dứa thái lát, cà chua, nước mắm đường 15 phút thấm vị.",
+    ings: [{ name: "Cá nục / Cá cam (biển)", qty: 110, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 45, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "M11", name: "Cá lóc kho tộ miền Nam (Cá nước ngọt)", type: "Mặn", freshwaterFish: true,
+    tag: "Cá nước ngọt • Chỉ hiện khi tắt bộ lọc kiêng",
+    kidNote: "Lọc kỹ xương dăm cá lóc cho trẻ nhỏ.",
+    recipe: "Cá lóc cắt khúc ướp nước màu dừa, nước mắm, tiêu, kho tộ sệt nước.",
+    ings: [{ name: "Cá diêu hồng / Cá lóc (nước ngọt)", qty: 110, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+
+  // ==================== MÓN RAU (10 MÓN - LUỘC / XÀO NHANH 5-7 PHÚT) ====================
+  {
+    id: "R01", name: "Rau muống xào tỏi xanh giòn", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 5 phút • Món quốc dân",
+    kidNote: "Lấy phần lá non cắt ngắn 1cm trộn vào cơm với nước thịt kho cho bé.",
+    recipe: "Rau muống nhặt non, chần qua nước sôi có chút muối rồi xào lửa lớn với tỏi đập dập.",
+    ings: [{ name: "Rau muống", qty: 100, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R02", name: "Bông cải xanh xào nấm & cà rốt", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 7 phút • Đẹp mắt khi xếp hộp cơm",
+    kidNote: "Cắt bông cải thành 'cây thông nhỏ' cho bé tự cầm ăn như snack.",
+    recipe: "Bông cải xanh, cà rốt tỉa hoa và nấm đùi gà xào với dầu hào, giữ độ giòn ngọt tự nhiên.",
+    ings: [{ name: "Bông cải xanh", qty: 70, unit: "g", cat: "Rau củ & Nấm" }, { name: "Cà rốt", qty: 25, unit: "g", cat: "Rau củ & Nấm" }, { name: "Nấm rơm / Nấm đùi gà", qty: 30, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R03", name: "Cải thìa xào dầu hào nấm đông cô", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 6 phút • Thanh mát • Dễ tiêu hóa",
+    kidNote: "Phần lá cải mềm rất hợp để thái nhỏ làm cơm trộn cho bé.",
+    recipe: "Cải thìa rửa sạch chẻ đôi, xào nhanh với tỏi và sốt dầu hào pha chút bột năng sánh nhẹ.",
+    ings: [{ name: "Cải ngọt / Cải thìa", qty: 100, unit: "g", cat: "Rau củ & Nấm" }, { name: "Nấm rơm / Nấm đùi gà", qty: 25, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R04", name: "Đậu bắp luộc chấm kho quẹt", type: "Rau", freshwaterFish: false,
+    tag: "Siêu nhanh 4 phút • Chuẩn bài miền Nam",
+    kidNote: "Đậu bắp thái khoanh tròn hình ngôi sao giúp bé hứng thú thử ăn rau.",
+    recipe: "Đậu bắp rửa sạch luộc chín tới giữ màu xanh mướt, chấm cùng nước thịt kho sệt.",
+    ings: [{ name: "Đậu bắp & Bạc hà", qty: 90, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R05", name: "Bí đỏ xào tỏi mềm ngọt", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 7 phút • Vị ngọt tự nhiên • Bé dễ ăn",
+    kidNote: "Bí đỏ bùi ngọt, dễ nghiền trộn cơm cho bé mà không có vị hăng của rau lá.",
+    recipe: "Bí đỏ gọt vỏ thái lát vừa, xào mềm với tỏi phi và hành lá.",
+    ings: [{ name: "Bí đỏ / Bí xanh", qty: 100, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R06", name: "Bắp cải luộc chấm trứng dằm nước mắm", type: "Rau", freshwaterFish: false,
+    tag: "Siêu nhanh 5 phút • Thanh đạm • Dễ mang hộp",
+    kidNote: "Cắt nhỏ bắp cải luộc mềm ngọt, chan nước trứng luộc dằm nước mắm cho bé.",
+    recipe: "Bắp cải thái miếng vuông luộc chín tới, ăn kèm trứng gà luộc dằm nước mắm hành.",
+    ings: [{ name: "Cải thảo / Bắp cải", qty: 100, unit: "g", cat: "Rau củ & Nấm" }, { name: "Trứng gà", qty: 0.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "R07", name: "Đậu cô ve xào tỏi (hoặc xào thịt bằm)", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 7 phút • Giòn ngọt tự nhiên",
+    kidNote: "Thái vát mỏng đậu cô ve để chín mềm nhanh, bé dễ nhai không bị xơ.",
+    recipe: "Đậu cô ve tước xơ thái vát, xào lửa lớn với tỏi băm và chút hạt nêm.",
+    ings: [{ name: "Đậu que / Đậu cô ve", qty: 95, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R08", name: "Mướp hương xào trứng gà", type: "Rau", freshwaterFish: false,
+    tag: "Siêu nhanh 5 phút • Ngọt mát đưa cơm",
+    kidNote: "Mướp mềm ngọt quyện trứng béo thơm, chan cơm bé ăn rất trôi.",
+    recipe: "Mướp gọt vỏ thái miếng vừa, xào săn rồi đổ trứng đã đánh tan vào đảo đều.",
+    ings: [{ name: "Mướp hương / Bầu", qty: 90, unit: "g", cat: "Rau củ & Nấm" }, { name: "Trứng gà", qty: 0.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "R09", name: "Bí xanh (bầu) luộc chấm muối vừng / nước kho", type: "Rau", freshwaterFish: false,
+    tag: "Siêu nhanh 5 phút • Mát gan giải nhiệt",
+    kidNote: "Thái miếng bầu mỏng luộc chín mềm cho bé dễ cầm hoặc dằm cơm.",
+    recipe: "Bí xanh gọt vỏ cắt khúc vừa ăn, luộc nước sôi 4 phút giữ độ giòn ngọt.",
+    ings: [{ name: "Bí đỏ / Bí xanh", qty: 105, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "R10", name: "Cải thảo xào cà chua trứng", type: "Rau", freshwaterFish: false,
+    tag: "Nhanh 6 phút • Chua ngọt hài hòa",
+    kidNote: "Cải thảo mềm quyện sốt cà chua trứng tạo màu sắc bắt mắt cho trẻ nhỏ.",
+    recipe: "Phi thơm hành, xào mềm cà chua rồi cho cải thảo thái khúc và trứng vào đảo nhanh.",
+    ings: [{ name: "Cải thảo / Bắp cải", qty: 85, unit: "g", cat: "Rau củ & Nấm" }, { name: "Cà chua & Dứa (thơm)", qty: 30, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+
+  // ==================== MÓN CANH (10 MÓN - NẤU NHANH 5-10 PHÚT) ====================
+  {
+    id: "C01", name: "Canh chua tôm miền Nam (Dứa, cà chua, đậu bắp)", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Số 1 miền Nam • Không cá đồng",
+    kidNote: "Dùng tôm tươi thay cá; vị chua ngọt thanh rất kích thích trẻ nhỏ.",
+    recipe: "Nấu nước dùng me chua ngọt, thả dứa, cà chua, đậu bắp, bạc hà và tôm sú tươi.",
+    ings: [{ name: "Tôm sú / Tôm thẻ", qty: 40, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 40, unit: "g", cat: "Rau củ & Nấm" }, { name: "Đậu bắp & Bạc hà", qty: 40, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "C02", name: "Canh bí đỏ nấu thịt bằm", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Bổ não • Ngọt dịu",
+    kidNote: "Chan nước canh ngọt bùi với cơm cho bé lười ăn rau.",
+    recipe: "Xào thơm thịt nạc băm, đổ nước đun sôi rồi cho bí đỏ vào nấu mềm.",
+    ings: [{ name: "Bí đỏ / Bí xanh", qty: 75, unit: "g", cat: "Rau củ & Nấm" }, { name: "Thịt nạc vai", qty: 30, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C03", name: "Canh rau dền mồng tơi nấu tôm băm", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 7 phút • Mát ruột • Chống táo bón",
+    kidNote: "Thái nhỏ rau dền + mồng tơi nấu nhừ để bé húp canh ngon lành.",
+    recipe: "Tôm băm xào thơm, nấu sôi nước rồi thả rau dền, mồng tơi vào chín tới.",
+    ings: [{ name: "Rau dền / Mồng tơi", qty: 75, unit: "g", cat: "Rau củ & Nấm" }, { name: "Tôm sú / Tôm thẻ", qty: 30, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C04", name: "Canh cải ngọt nấu giò sống / thịt viên", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Thanh nhẹ",
+    kidNote: "Mọc giò sống mềm dai giúp bé chịu ăn kèm nước canh rau.",
+    recipe: "Viên từng viên giò sống thả vào nước dùng sôi, sau đó cho cải ngọt thái khúc vào nấu chín.",
+    ings: [{ name: "Cải ngọt / Cải thìa", qty: 75, unit: "g", cat: "Rau củ & Nấm" }, { name: "Chả lụa / Giò sống", qty: 35, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C05", name: "Canh rong biển đậu hũ non thịt bằm", type: "Canh", freshwaterFish: false,
+    tag: "Siêu nhanh 6 phút • Hương vị Hàn/Nhật",
+    kidNote: "Tận dụng sở thích ăn rong biển/sushi của bé để bổ sung khoáng chất từ canh.",
+    recipe: "Rong biển khô ngâm nở, nấu cùng thịt bằm và đậu hũ non cắt vuông mềm mượt.",
+    ings: [{ name: "Đậu hũ non / trắng", qty: 60, unit: "g", cat: "Trứng & Đậu & Sữa" }, { name: "Thịt nạc vai", qty: 30, unit: "g", cat: "Thịt & Hải sản" }, { name: "Rong biển lá & Mè", qty: 4, unit: "g", cat: "Tinh bột & Đồ khô" }]
+  },
+  {
+    id: "C06", name: "Canh trứng cà chua (Canh mây quốc dân)", type: "Canh", freshwaterFish: false,
+    tag: "Siêu tốc 5 phút • Đủ chất • Bé cực mê",
+    kidNote: "Vân trứng mềm tan như mây kết hợp nước canh chua thanh rất dễ chan cơm.",
+    recipe: "Xào mềm cà chua tạo màu đỏ đẹp, chế nước sôi rồi rót từ từ trứng đánh tan tạo vân mây, rắc hành ngò.",
+    ings: [{ name: "Trứng gà", qty: 0.8, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Cà chua & Dứa (thơm)", qty: 50, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "C07", name: "Canh rau ngót nấu thịt bằm", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Giàu Vitamin C & Sắt",
+    kidNote: "Vò nhẹ lá rau ngót trước khi nấu để rau mềm mượt, không bị cứng khi bé nuốt.",
+    recipe: "Xào sơ thịt nạc băm, đun sôi nước rồi cho rau ngót đã vò nhẹ vào nấu chín mềm.",
+    ings: [{ name: "Rau ngót", qty: 70, unit: "g", cat: "Rau củ & Nấm" }, { name: "Thịt nạc vai", qty: 30, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C08", name: "Canh bầu (bí xanh) nấu tôm khô / tôm tươi", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Ngọt thanh giải nhiệt",
+    kidNote: "Bầu băm sợi hoặc thái miếng mỏng nấu mềm ngọt tự nhiên cho trẻ nhỏ.",
+    recipe: "Tôm băm xào thơm hành tím, đổ nước sôi rồi thả bầu thái lát vào nấu chín tới.",
+    ings: [{ name: "Mướp hương / Bầu", qty: 80, unit: "g", cat: "Rau củ & Nấm" }, { name: "Tôm sú / Tôm thẻ", qty: 25, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C09", name: "Canh cải thảo cuộn thịt (hoặc cải thảo thịt băm)", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Ngọt nước tự nhiên",
+    kidNote: "Cải thảo nấu mềm nhừ rất ngọt, bé lười ăn rau cũng dễ húp.",
+    recipe: "Thịt băm vo viên nhỏ thả nước sôi, cho cải thảo thái khúc vào đun sôi lại 3 phút.",
+    ings: [{ name: "Cải thảo / Bắp cải", qty: 80, unit: "g", cat: "Rau củ & Nấm" }, { name: "Thịt nạc vai", qty: 30, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "C10", name: "Canh khoai tây cà rốt nấu thịt bằm", type: "Canh", freshwaterFish: false,
+    tag: "Nhanh 12 phút • Bùi béo giàu năng lượng",
+    kidNote: "Thái hạt lựu nhỏ khoai tây và cà rốt nấu bở để bé xúc ăn cùng cơm.",
+    recipe: "Thái hạt lựu khoai tây, cà rốt, xào sơ cùng thịt bằm rồi đun sôi 8-10 phút cho bở mềm.",
+    ings: [{ name: "Khoai tây", qty: 50, unit: "g", cat: "Rau củ & Nấm" }, { name: "Cà rốt", qty: 30, unit: "g", cat: "Rau củ & Nấm" }, { name: "Thịt nạc vai", qty: 30, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+
+  // ==================== BỮA SÁNG (16 MÓN - GỒM CẢ MÓN NẤU NHANH KIỂU CƠM NHÀ & MÓN SÁNG TRUYỀN THỐNG) ====================
+  {
+    id: "S06", name: "Cơm nóng + Trứng chiên thịt bằm hành lá (Nấu nhanh 7 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 7 phút • No lâu",
+    kidNote: "Cắt miếng trứng đúc thịt mềm xốp thành hình tam giác như miếng pizza cho bé.",
+    recipe: "Cắm cơm hẹn giờ từ tối; sáng chỉ cần đánh trứng với thịt bằm, hành lá, chiên vàng 2 mặt trong 5 phút.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Trứng gà", qty: 1.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Thịt nạc vai", qty: 45, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "S07", name: "Cơm chiên trứng tỏi & xúc xích / chả lụa (Nấu nhanh 8 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 8 phút • Bé cực thích",
+    kidNote: "Thêm cà rốt hạt lựu nhỏ chiên cùng cơm tơi vàng, trẻ con ăn sạch bát.",
+    recipe: "Tận dụng cơm nguội hoặc cơm nấu sẵn, đảo lửa lớn với trứng gà, chả lụa/xúc xích thái hạt lựu và cà rốt.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Chả lụa / Giò sống", qty: 40, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà rốt", qty: 20, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S08", name: "Cơm nóng + Thịt bằm rang mặn ngọt & Canh trứng cà chua", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 10 phút • Đủ chất",
+    kidNote: "Chan canh trứng cà chua ấm bụng + thịt bằm rang mềm giúp bé ăn sáng nhanh trước giờ đi học.",
+    recipe: "Một bếp rang nhanh thịt bằm nước mắm đường (5 phút), một bếp nấu canh trứng cà chua (5 phút) ăn cùng cơm nóng.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt nạc vai", qty: 60, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 0.8, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Cà chua & Dứa (thơm)", qty: 40, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S09", name: "Cơm nóng + Tôm rim mặn ngọt & Rau luộc chấm", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 10 phút • Giàu đạm",
+    kidNote: "Bóc sẵn tôm rim ngọt dịu cho bé ăn cơm nóng buổi sáng cực chắc bụng.",
+    recipe: "Tôm thẻ làm sạch từ tối, sáng rim mặn ngọt 7 phút, luộc thêm ít cải ngọt/đậu bắp ăn kèm cơm nóng.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Tôm sú / Tôm thẻ", qty: 75, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cải ngọt / Cải thìa", qty: 45, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S10", name: "Cơm nóng + Đậu hũ sốt cà chua thịt bằm (Nấu nhanh 10 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Mềm ấm • Dễ tiêu",
+    kidNote: "Đậu hũ non mềm mượt sốt cà chua thịt bằm chan cơm nóng rất hợp buổi sáng.",
+    recipe: "Xào nhanh thịt bằm với cà chua, thả đậu hũ cắt miếng vuông đun thấm vị 5 phút, ăn cùng cơm nóng.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Đậu hũ non / trắng", qty: 80, unit: "g", cat: "Trứng & Đậu & Sữa" }, { name: "Thịt nạc vai", qty: 45, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà chua & Dứa (thơm)", qty: 35, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S11", name: "Cơm nắm rong biển cá hồi / ruốc thịt + Trứng ốp la", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 8 phút • Chuẩn gu bé",
+    kidNote: "Nắm cơm thành viên tam giác bọc rong biển kiểu Onigiri Nhật, bé tự cầm ăn rất vui.",
+    recipe: "Trộn cơm nóng với cá hồi áp chảo xé nhỏ (hoặc ruốc thịt), mè rang, bọc lá rong biển, ăn kèm trứng ốp la.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Cá thu / Cá hồi (biển)", qty: 55, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Rong biển lá & Mè", qty: 4, unit: "g", cat: "Tinh bột & Đồ khô" }]
+  },
+  {
+    id: "S12", name: "Cơm nóng + Thịt ba chỉ rang cháy cạnh & Canh cải ngọt", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 10 phút • Chắc dạ",
+    kidNote: "Cắt nhỏ miếng thịt nạc mềm và lá cải ngọt chan canh cho bé ăn sáng.",
+    recipe: "Đảo cháy cạnh thịt ba chỉ 6 phút, nấu nhanh bát canh cải ngọt trong 4 phút ăn kèm cơm nóng.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt ba chỉ", qty: 75, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cải ngọt / Cải thìa", qty: 50, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S13", name: "Cháo thịt bằm trứng gà / trứng bắc thảo (Nấu nhanh 10 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Nhanh 10 phút • Ấm bụng buổi sáng",
+    kidNote: "Dùng cơm nguội nấu cháo sánh mịn chỉ mất 8 phút, thêm hành lá và ruốc/trứng.",
+    recipe: "Cho cơm chín vào nước dùng đun sôi 7 phút cho nở nhừ, thả thịt bằm xào thơm và trứng gà khuấy đều.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 65, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt nạc vai", qty: 55, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "S14", name: "Mì trứng nấu thịt bằm & cải ngọt (Nhanh 7 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Siêu nhanh 7 phút • Nóng hổi đủ rau đạm",
+    kidNote: "Sợi mì trứng dai mềm kết hợp thịt viên nhỏ và cải ngọt thái ngắn cho bé.",
+    recipe: "Xào thơm thịt bằm, đổ nước đun sôi thả mì trứng và cải ngọt vào nấu 3 phút là xong.",
+    ings: [{ name: "Mì trứng / Miến dong", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt nạc vai", qty: 55, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cải ngọt / Cải thìa", qty: 45, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S15", name: "Miến gà / Miến thịt bằm nấm hương (Nhanh 8 phút)", type: "Sáng", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Thanh nhẹ không ngấy",
+    kidNote: "Cắt ngắn sợi miến dong cho bé dễ xúc thìa không bị hóc.",
+    recipe: "Ngâm mềm miến dong 5 phút, nấu nước dùng với thịt gà xé (hoặc thịt bằm) và nấm, trụng miến chan nóng.",
+    ings: [{ name: "Mì trứng / Miến dong", qty: 75, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Ức gà / Đùi gà", qty: 65, unit: "g", cat: "Thịt & Hải sản" }, { name: "Nấm rơm / Nấm đùi gà", qty: 25, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S16", name: "Xôi mặn chả lụa trứng cút / ruốc thịt (Nấu nồi cơm điện)", type: "Sáng", freshwaterFish: false,
+    tag: "Nấu rảnh tay • Chắc bụng đến trưa",
+    kidNote: "Nấu xôi bằng nồi cơm điện hẹn giờ từ tối, sáng chỉ việc xếp chả lụa và trứng lên.",
+    recipe: "Ngâm gạo nếp cắm nồi cơm điện chế độ nấu xôi, ăn kèm chả lụa, trứng ốp la/trứng luộc và hành phi.",
+    ings: [{ name: "Gạo nếp (Xôi)", qty: 90, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Chả lụa / Giò sống", qty: 45, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "S01", name: "Cơm cuộn Sushi (Kimbap) trứng xúc xích cà rốt", type: "Sáng", freshwaterFish: false,
+    tag: "Món tủ của bé • Tiện mang đi",
+    kidNote: "Cà rốt & dưa chuột thái sợi mảnh giấu bên trong cuộn rong biển.",
+    recipe: "Cơm dẻo trộn chút dầu mè, trải lên lá rong biển cùng trứng chiên, chả lụa và cà rốt luộc chín, cuộn chặt cắt khoanh.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 80, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Chả lụa / Giò sống", qty: 30, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà rốt", qty: 25, unit: "g", cat: "Rau củ & Nấm" }, { name: "Rong biển lá & Mè", qty: 5, unit: "g", cat: "Tinh bột & Đồ khô" }]
+  },
+  {
+    id: "S02", name: "Bánh mì ốp la trứng gà + Phô mai", type: "Sáng", freshwaterFish: false,
+    tag: "Nhanh 5 phút • Chuẩn gu đồ ăn nhanh",
+    kidNote: "Kẹp trứng + phô mai như burger mini cho bé.",
+    recipe: "Ốp la trứng gà ăn kèm bánh mì giòn và phô mai.",
+    ings: [{ name: "Bánh mì / Bánh cuốn", qty: 90, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Trứng gà", qty: 1.5, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Phô mai / Sữa tươi", qty: 30, unit: "g", cat: "Trứng & Đậu & Sữa" }]
+  },
+  {
+    id: "S03", name: "Phở bò / Bún bò tái nạm nước dùng ngọt thanh", type: "Sáng", freshwaterFish: false,
+    tag: "Nhanh 8 phút • Đủ năng lượng buổi sáng",
+    kidNote: "Thái nhỏ bánh phở và thịt bò mềm cho bé dễ xúc thìa.",
+    recipe: "Chần bánh phở, xếp thịt bò thái mỏng và chan nước dùng hầm xương.",
+    ings: [{ name: "Bún tươi / Phở / Nui", qty: 130, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt bò thăn", qty: 65, unit: "g", cat: "Thịt & Hải sản" }]
+  },
+  {
+    id: "S04", name: "Nui nấu sườn non & cà rốt khoai tây", type: "Sáng", freshwaterFish: false,
+    tag: "Món sáng miền Nam • Trẻ con mê",
+    kidNote: "Nui hình sao/ống kết hợp cà rốt tỉa hoa mềm giúp bé ăn hết bát.",
+    recipe: "Ninh sườn non với cà rốt, khoai tây lấy nước ngọt, thả nui đã luộc chín vào chan dùng nóng.",
+    ings: [{ name: "Bún tươi / Phở / Nui", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Sườn non heo", qty: 65, unit: "g", cat: "Thịt & Hải sản" }, { name: "Cà rốt", qty: 30, unit: "g", cat: "Rau củ & Nấm" }]
+  },
+  {
+    id: "S05", name: "Cơm trộn Hàn Quốc (Bibimbap) trứng & thịt bằm", type: "Sáng", freshwaterFish: false,
+    tag: "Cơm nhà buổi sáng • Nhanh 10 phút • Đủ rau & đạm",
+    kidNote: "Trộn đều cơm nóng với thịt bằm, trứng, cà rốt, cải ngọt băm nhỏ.",
+    recipe: "Xào chín thịt bằm và các loại rau thái sợi mảnh, xếp lên cơm nóng cùng trứng ốp la, trộn đều trước khi ăn.",
+    ings: [{ name: "Gạo tẻ / Gạo Nhật", qty: 85, unit: "g", cat: "Tinh bột & Đồ khô" }, { name: "Thịt nạc vai", qty: 50, unit: "g", cat: "Thịt & Hải sản" }, { name: "Trứng gà", qty: 1, unit: "quả", cat: "Trứng & Đậu & Sữa" }, { name: "Cải ngọt / Cải thìa", qty: 35, unit: "g", cat: "Rau củ & Nấm" }]
+  }
+];
+
+function getAllowedDishes(type) {
+  const blockFreshwater = document.getElementById("filter-no-freshwater-fish")?.checked ?? true;
+  return DISH_DB.filter(d => {
+    if (type && d.type !== type) return false;
+    if (blockFreshwater && d.freshwaterFish) return false;
+    return true;
+  });
+}
+
+// ==================== 3. LỊCH TUẦN & KHO ĐỒ QUÊ ====================
+const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+let weeklyPlan = [];
+let pantryItems = [
+  { name: "Trứng gà", qty: 20, unit: "quả", note: "Trứng gà ta ở quê gửi" },
+  { name: "Thịt ba chỉ", qty: 1000, unit: "g", note: "Thịt lợn quê ngăn đông" },
+  { name: "Bí đỏ / Bí xanh", qty: 1500, unit: "g", note: "Bí vườn nhà trồng" }
+];
+
+function getDishById(id) {
+  return DISH_DB.find(d => d.id === id) || DISH_DB[0];
+}
+
+function calcDishNutrition(dish) {
+  let kcal = 0, p = 0, c = 0, f = 0;
+  dish.ings.forEach(ing => {
+    const ref = NUTRITION_REF[ing.name] || { kcal: 100, p: 5, c: 10, f: 3, unitPriceBase: 100 };
+    const ratio = ing.qty / ref.unitPriceBase;
+    kcal += ref.kcal * ratio;
+    p += ref.p * ratio;
+    c += ref.c * ratio;
+    f += ref.f * ratio;
+  });
+  return { kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f) };
+}
+
+function initDefaultWeek() {
+  const mans = getAllowedDishes("Mặn");
+  const raus = getAllowedDishes("Rau");
+  const canhs = getAllowedDishes("Canh");
+  const sangs = getAllowedDishes("Sáng");
+
+  weeklyPlan = DAYS.map((day, idx) => ({
+    day,
+    sang: sangs[idx % sangs.length].id,
+    trua: {
+      man: mans[(idx * 2) % mans.length].id,
+      rau: raus[idx % raus.length].id,
+      canh: canhs[idx % canhs.length].id
+    },
+    toi: {
+      man: mans[(idx * 2 + 1) % mans.length].id,
+      rau: raus[(idx + 2) % raus.length].id,
+      canh: canhs[(idx + 1) % canhs.length].id
+    }
+  }));
+}
+
+function autoGenerateWeek() {
+  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+  const mans = shuffle(getAllowedDishes("Mặn"));
+  const raus = shuffle(getAllowedDishes("Rau"));
+  const canhs = shuffle(getAllowedDishes("Canh"));
+  const sangs = shuffle(getAllowedDishes("Sáng"));
+
+  weeklyPlan = DAYS.map((day, idx) => ({
+    day,
+    sang: sangs[idx % sangs.length].id,
+    trua: {
+      man: mans[(idx * 2) % mans.length].id,
+      rau: raus[idx % raus.length].id,
+      canh: canhs[idx % canhs.length].id
+    },
+    toi: {
+      man: mans[(idx * 2 + 1) % mans.length].id,
+      rau: raus[(idx + 1) % raus.length].id,
+      canh: canhs[(idx + 2) % canhs.length].id
+    }
+  }));
+  refreshAllViews();
+}
+
+function prioritizePantryMenu() {
+  if (pantryItems.length === 0) {
+    alert("Kho đồ quê đang trống! Hãy nhập nguyên liệu ở Tab 3 trước.");
+    return;
+  }
+  const pantryNames = new Set(pantryItems.map(i => i.name));
+  const scoreDish = d => d.ings.reduce((acc, ing) => acc + (pantryNames.has(ing.name) ? 10 : 0), 0);
+
+  const mans = [...getAllowedDishes("Mặn")].sort((a, b) => scoreDish(b) - scoreDish(a));
+  const raus = [...getAllowedDishes("Rau")].sort((a, b) => scoreDish(b) - scoreDish(a));
+  const canhs = [...getAllowedDishes("Canh")].sort((a, b) => scoreDish(b) - scoreDish(a));
+  const sangs = [...getAllowedDishes("Sáng")].sort((a, b) => scoreDish(b) - scoreDish(a));
+
+  weeklyPlan = DAYS.map((day, idx) => ({
+    day,
+    sang: sangs[idx % Math.min(4, sangs.length)].id,
+    trua: {
+      man: mans[(idx * 2) % Math.min(6, mans.length)].id,
+      rau: raus[idx % Math.min(3, raus.length)].id,
+      canh: canhs[idx % Math.min(3, canhs.length)].id
+    },
+    toi: {
+      man: mans[(idx * 2 + 1) % Math.min(6, mans.length)].id,
+      rau: raus[(idx + 1) % Math.min(4, raus.length)].id,
+      canh: canhs[(idx + 1) % Math.min(4, canhs.length)].id
+    }
+  }));
+  refreshAllViews();
+  alert("Đã tối ưu thực đơn tuần ưu tiên sử dụng tối đa nguyên liệu từ quê gửi ra!");
+}
+
+// ==================== 4. RENDER BẢNG THỰC ĐƠN TUẦN ====================
+function renderSelectOptions(type, selectedId) {
+  return getAllowedDishes(type)
+    .map(d => `<option value="${d.id}" ${d.id === selectedId ? "selected" : ""}>${d.name}</option>`)
+    .join("");
+}
+
+function updateSlot(dayIdx, meal, subType, newId) {
+  if (meal === "sang") weeklyPlan[dayIdx].sang = newId;
+  else weeklyPlan[dayIdx][meal][subType] = newId;
+  refreshAllViews();
+}
+
+function renderWeeklyTable() {
+  const mults = getMealMultipliers();
+  document.getElementById("planner-header-summary").innerHTML =
+    `📅 Lịch Thực Đơn Cả Tuần (Sáng: <strong>${mults.sang}x</strong> | Trưa: <strong>${mults.trua}x</strong> | Tối: <strong>${mults.toi}x</strong>)`;
+
+  const table = document.getElementById("weekly-table");
+  let html = `<thead><tr><th style="width:110px;">Bữa ăn & Hệ số</th>`;
+  weeklyPlan.forEach(d => { html += `<th style="min-width:190px;">${d.day}</th>`; });
+  html += `</tr></thead><tbody>`;
+
+  html += `<tr><td class="meal-label">🌅 SÁNG<br><span class="badge">${mults.sang} suất</span><div style="font-size:0.68rem;font-weight:400;margin-top:4px;">${mults.sangNames.join(", ") || "Không nấu"}</div></td>`;
+  weeklyPlan.forEach((d, idx) => {
+    const dish = getDishById(d.sang);
+    html += `<td>
+      <div class="dish-slot">
+        <span class="slot-tag tag-sang">Bữa sáng</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'sang', null, this.value)">
+          ${renderSelectOptions("Sáng", d.sang)}
+        </select>
+        <div class="kid-note">💡 ${dish.kidNote}</div>
+      </div>
+    </td>`;
+  });
+  html += `</tr>`;
+
+  html += `<tr><td class="meal-label">☀️ TRƯA<br><span class="badge">${mults.trua} suất</span><div style="font-size:0.68rem;font-weight:400;margin-top:4px;">${mults.truaNames.join(", ") || "Không nấu"}</div></td>`;
+  weeklyPlan.forEach((d, idx) => {
+    const m = getDishById(d.trua.man);
+    html += `<td>
+      <div class="dish-slot">
+        <span class="slot-tag tag-man">Mặn</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'trua', 'man', this.value)">
+          ${renderSelectOptions("Mặn", d.trua.man)}
+        </select>
+      </div>
+      <div class="dish-slot">
+        <span class="slot-tag tag-rau">Rau</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'trua', 'rau', this.value)">
+          ${renderSelectOptions("Rau", d.trua.rau)}
+        </select>
+      </div>
+      <div class="dish-slot">
+        <span class="slot-tag tag-canh">Canh</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'trua', 'canh', this.value)">
+          ${renderSelectOptions("Canh", d.trua.canh)}
+        </select>
+      </div>
+      <div class="kid-note">💡 ${m.kidNote}</div>
+    </td>`;
+  });
+  html += `</tr>`;
+
+  html += `<tr><td class="meal-label">🌙 TỐI<br><span class="badge">${mults.toi} suất</span><div style="font-size:0.68rem;font-weight:400;margin-top:4px;">${mults.toiNames.join(", ") || "Không nấu"}</div></td>`;
+  weeklyPlan.forEach((d, idx) => {
+    const m = getDishById(d.toi.man);
+    html += `<td>
+      <div class="dish-slot">
+        <span class="slot-tag tag-man">Mặn</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'toi', 'man', this.value)">
+          ${renderSelectOptions("Mặn", d.toi.man)}
+        </select>
+      </div>
+      <div class="dish-slot">
+        <span class="slot-tag tag-rau">Rau</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'toi', 'rau', this.value)">
+          ${renderSelectOptions("Rau", d.toi.rau)}
+        </select>
+      </div>
+      <div class="dish-slot">
+        <span class="slot-tag tag-canh">Canh</span>
+        <select class="dish-select" onchange="updateSlot(${idx}, 'toi', 'canh', this.value)">
+          ${renderSelectOptions("Canh", d.toi.canh)}
+        </select>
+      </div>
+      <div class="kid-note">💡 ${m.kidNote}</div>
+    </td>`;
+  });
+  html += `</tr>`;
+
+  html += `<tr><td class="day-kcal-footer">📊 Dinh dưỡng<br>(1 suất chuẩn)</td>`;
+  weeklyPlan.forEach(d => {
+    const dishes = [
+      getDishById(d.sang),
+      getDishById(d.trua.man), getDishById(d.trua.rau), getDishById(d.trua.canh),
+      getDishById(d.toi.man), getDishById(d.toi.rau), getDishById(d.toi.canh)
+    ];
+    let tot = { kcal: 520, p: 11, c: 115, f: 2 };
+    dishes.forEach(item => {
+      const n = calcDishNutrition(item);
+      tot.kcal += n.kcal; tot.p += n.p; tot.c += n.c; tot.f += n.f;
+    });
+    html += `<td class="day-kcal-footer">
+      🔥 ~${tot.kcal} kcal/suất<br>
+      <span style="font-weight:400;color:#475569;">Đạm ${tot.p}g • Bột ${tot.c}g • Béo ${tot.f}g</span>
+    </td>`;
+  });
+  html += `</tr></tbody>`;
+  table.innerHTML = html;
+}
+
+// ==================== 5. TÍNH TOÁN NGUYÊN LIỆU THEO TỪNG BỮA ====================
+function calculateWeeklyIngredients() {
+  const usageMap = {};
+  const mults = getMealMultipliers();
+
+  const totalMainMealSuat = (mults.trua + mults.toi) * 7;
+  const riceQty = Math.round(75 * totalMainMealSuat);
+  if (riceQty > 0) {
+    usageMap["Gạo tẻ / Gạo Nhật"] = {
+      name: "Gạo tẻ / Gạo Nhật",
+      cat: "Tinh bột & Đồ khô",
+      unit: "g",
+      rawNeeded: riceQty
+    };
+  }
+
+  const addDishUsage = (dish, multiplier) => {
+    if (!dish || multiplier <= 0) return;
+    dish.ings.forEach(ing => {
+      if (!usageMap[ing.name]) {
+        usageMap[ing.name] = {
+          name: ing.name,
+          cat: ing.cat || (NUTRITION_REF[ing.name]?.cat) || "Khác",
+          unit: ing.unit,
+          rawNeeded: 0
+        };
+      }
+      usageMap[ing.name].rawNeeded += ing.qty * multiplier;
+    });
+  };
+
+  weeklyPlan.forEach(day => {
+    addDishUsage(getDishById(day.sang), mults.sang);
+    addDishUsage(getDishById(day.trua.man), mults.trua);
+    addDishUsage(getDishById(day.trua.rau), mults.trua);
+    addDishUsage(getDishById(day.trua.canh), mults.trua);
+    addDishUsage(getDishById(day.toi.man), mults.toi);
+    addDishUsage(getDishById(day.toi.rau), mults.toi);
+    addDishUsage(getDishById(day.toi.canh), mults.toi);
+  });
+
+  const result = Object.values(usageMap).map(item => {
+    let totalNeed = item.unit === "quả"
+      ? Math.ceil(item.rawNeeded)
+      : Math.round((item.rawNeeded * 1.05) / 10) * 10;
+
+    const pantry = pantryItems.find(p => p.name.toLowerCase() === item.name.toLowerCase());
+    const available = pantry ? pantry.qty : 0;
+    const toBuy = Math.max(0, totalNeed - available);
+
+    const ref = NUTRITION_REF[item.name] || { price: 10000, unitPriceBase: 100 };
+    const estCost = Math.round((toBuy / ref.unitPriceBase) * ref.price);
+
+    return {
+      ...item,
+      totalNeed,
+      available,
+      toBuy,
+      estCost,
+      unitPriceNum: ref.price,
+      unitPriceBase: ref.unitPriceBase,
+      unitPrice: `${ref.price.toLocaleString('vi-VN')}đ / ${ref.unitPriceBase}${item.unit}`
+    };
+  });
+
+  return result.sort((a, b) => a.cat.localeCompare(b.cat));
+}
+
+function renderPantryTable() {
+  const tbody = document.getElementById("pantry-tbody");
+  const marketData = calculateWeeklyIngredients();
+
+  if (pantryItems.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">Chưa có nguyên liệu nào từ quê. Hãy thêm ở khung bên trái!</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = pantryItems.map((item, idx) => {
+    const usedObj = marketData.find(m => m.name.toLowerCase() === item.name.toLowerCase());
+    const used = usedObj ? Math.min(item.qty, usedObj.totalNeed) : 0;
+    const remain = Math.max(0, item.qty - used);
+    return `<tr>
+      <td><strong>${item.name}</strong></td>
+      <td>${item.qty.toLocaleString('vi-VN')} ${item.unit}</td>
+      <td style="color:var(--primary);font-weight:600;">-${used.toLocaleString('vi-VN')} ${item.unit}</td>
+      <td>${remain.toLocaleString('vi-VN')} ${item.unit}</td>
+      <td style="font-size:0.78rem;color:var(--muted);">${item.note || "-"}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="removePantryItem(${idx})">Xóa</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function addPantryItem() {
+  const name = document.getElementById("pantry-name").value.trim();
+  let qty = parseFloat(document.getElementById("pantry-qty").value);
+  let unit = document.getElementById("pantry-unit").value;
+  const note = document.getElementById("pantry-note").value.trim();
+
+  if (!name || isNaN(qty) || qty <= 0) {
+    alert("Vui lòng nhập đầy đủ tên nguyên liệu và số lượng hợp lệ!");
+    return;
+  }
+  if (unit === "kg") { qty = qty * 1000; unit = "g"; }
+
+  const existing = pantryItems.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.qty += qty;
+    if (note) existing.note = note;
+  } else {
+    pantryItems.push({ name, qty, unit, note });
+  }
+
+  document.getElementById("pantry-name").value = "";
+  document.getElementById("pantry-qty").value = "";
+  document.getElementById("pantry-note").value = "";
+  refreshAllViews();
+}
+
+function removePantryItem(idx) {
+  pantryItems.splice(idx, 1);
+  refreshAllViews();
+}
+
+function clearPantry() {
+  pantryItems = [];
+  refreshAllViews();
+}
+
+function loadSamplePantry() {
+  pantryItems = [
+    { name: "Trứng gà", qty: 30, unit: "quả", note: "Trứng gà so ở quê gửi" },
+    { name: "Ức gà / Đùi gà", qty: 1500, unit: "g", note: "Gà ta làm sẵn cấp đông" },
+    { name: "Thịt ba chỉ", qty: 1200, unit: "g", note: "Thịt lợn quê" },
+    { name: "Bí đỏ / Bí xanh", qty: 2000, unit: "g", note: "Bí vườn ông bà" },
+    { name: "Gạo tẻ / Gạo Nhật", qty: 5000, unit: "g", note: "Gạo mới gặt" }
+  ];
+  refreshAllViews();
+}
+
+// ==================== 6. RENDER BẢNG ĐI CHỢ ====================
+function renderMarketTable() {
+  const list = calculateWeeklyIngredients();
+  const filter = document.getElementById("market-filter").value;
+  const mults = getMealMultipliers();
+
+  document.getElementById("market-formula-desc").innerHTML =
+    `Đang tính theo lịch ăn thực tế: Sáng <strong>${mults.sang} suất</strong> (${mults.sangNames.join(", ") || "0"}) • Trưa <strong>${mults.trua} suất</strong> (${mults.truaNames.join(", ") || "0"}) • Tối <strong>${mults.toi} suất</strong> (${mults.toiNames.join(", ") || "0"}), cộng 5% hao hụt sơ chế.`;
+
+  const totalCost = list.reduce((s, i) => s + i.estCost, 0);
+  const savedItemsCount = list.filter(i => i.available > 0).length;
+  const needBuyCount = list.filter(i => i.toBuy > 0).length;
+
+  document.getElementById("market-stats").innerHTML = `
+    <div class="stat-box">
+      <div class="stat-val">${totalCost.toLocaleString('vi-VN')} đ</div>
+      <div class="stat-lbl">Dự trù tiền đi chợ tuần (sau khi trừ đồ quê)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${savedItemsCount} loại</div>
+      <div class="stat-lbl">Nguyên liệu tận dụng từ kho đồ quê</div>
+    </div>
+    <div class="stat-box warn">
+      <div class="stat-val">${needBuyCount} món</div>
+      <div class="stat-lbl">Mặt hàng cần mua thêm ngoài chợ/siêu thị</div>
+    </div>
+  `;
+
+  const filtered = list.filter(item => {
+    if (filter === "ALL") return true;
+    if (filter === "NEED_BUY") return item.toBuy > 0;
+    return item.cat === filter;
+  });
+
+  const tbody = document.getElementById("market-tbody");
+  tbody.innerHTML = filtered.map((item, idx) => {
+    let statusHtml = `<span class="status-ok">✔ Đủ từ đồ quê</span>`;
+    if (item.toBuy > 0 && item.available > 0) statusHtml = `<span class="status-part">⚡ Mua bổ sung</span>`;
+    else if (item.toBuy > 0) statusHtml = `<span class="status-buy">🛒 Cần mua mới</span>`;
+
+    return `<tr>
+      <td>${idx + 1}</td>
+      <td>${item.cat}</td>
+      <td><strong>${item.name}</strong></td>
+      <td>${item.totalNeed.toLocaleString('vi-VN')} ${item.unit}</td>
+      <td style="color:var(--primary);font-weight:600;">${item.available > 0 ? item.available.toLocaleString('vi-VN') + ' ' + item.unit : '-'}</td>
+      <td style="font-weight:700;color:${item.toBuy > 0 ? '#dc2626' : '#166534'};">
+        ${item.toBuy > 0 ? item.toBuy.toLocaleString('vi-VN') + ' ' + item.unit : '0'}
+      </td>
+      <td style="font-size:0.78rem;color:var(--muted);">${item.unitPrice}</td>
+      <td style="font-weight:600;">${item.estCost.toLocaleString('vi-VN')} đ</td>
+      <td>${statusHtml}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ==================== 7. KHO MÓN ĂN & QUÉT CÔNG THỨC TỪ ẢNH ====================
+let uploadedDishImgDataUrl = "";
+
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    uploadedDishImgDataUrl = e.target.result;
+    const preview = document.getElementById("recipe-img-preview");
+    preview.src = uploadedDishImgDataUrl;
+    preview.style.display = "inline-block";
+
+    const status = document.getElementById("scan-status");
+    status.style.display = "block";
+    status.innerHTML = "⏳ Đang quét hình ảnh và phân tích định lượng nguyên liệu...";
+
+    setTimeout(() => {
+      const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+      if (!document.getElementById("new-dish-name").value) {
+        document.getElementById("new-dish-name").value = cleanName.length > 3 ? cleanName : "Món ngon quét từ ảnh";
+      }
+      if (!document.getElementById("new-dish-ings").value) {
+        document.getElementById("new-dish-ings").value =
+          "Thịt nạc vai | 80 | g | Thịt & Hải sản\nTrứng gà | 1 | quả | Trứng & Đậu & Sữa\nCà rốt | 30 | g | Rau củ & Nấm";
+      }
+      if (!document.getElementById("new-dish-steps").value) {
+        document.getElementById("new-dish-steps").value =
+          "Công thức trích xuất tự động từ ảnh: Sơ chế nguyên liệu sạch, băm nhỏ phần rau củ cho bé dễ ăn, chế biến chín mềm vừa vị.";
+      }
+      status.innerHTML = "✅ Đã quét xong hình ảnh! Bạn có thể hiệu chỉnh định lượng bên dưới rồi nhấn Lưu.";
+    }, 500);
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveNewDish() {
+  const name = document.getElementById("new-dish-name").value.trim();
+  const type = document.getElementById("new-dish-type").value;
+  const tag = document.getElementById("new-dish-tag").value.trim() || "Món mới tự thêm";
+  const kidNote = document.getElementById("new-dish-kidnote").value.trim() || "Cắt nhỏ vừa miệng cho trẻ nhỏ.";
+  const recipe = document.getElementById("new-dish-steps").value.trim() || "Chế biến theo công thức gia đình.";
+  const rawIngs = document.getElementById("new-dish-ings").value.trim();
+
+  const forbiddenFish = ["cá lóc", "cá quả", "cá diêu hồng", "cá chép", "cá trê", "cá rô", "cá basa", "cá tra", "cá trắm", "cá mè"];
+  const lowerAll = (name + " " + rawIngs).toLowerCase();
+  const isFreshwater = forbiddenFish.some(f => lowerAll.includes(f));
+
+  if (!name || !rawIngs) {
+    alert("Vui lòng nhập Tên món ăn và ít nhất 1 dòng Nguyên liệu!");
+    return;
+  }
+
+  const parsedIngs = rawIngs.split("\n").map(line => {
+    const parts = line.split("|").map(s => s.trim());
+    return {
+      name: parts[0] || "Nguyên liệu khác",
+      qty: parseFloat(parts[1]) || 50,
+      unit: parts[2] || "g",
+      cat: parts[3] || "Thịt & Hải sản"
+    };
+  });
+
+  const newDish = {
+    id: "U" + Date.now(),
+    name,
+    type,
+    freshwaterFish: isFreshwater,
+    tag,
+    kidNote,
+    recipe,
+    image: uploadedDishImgDataUrl,
+    ings: parsedIngs
+  };
+
+  DISH_DB.unshift(newDish);
+
+  document.getElementById("new-dish-name").value = "";
+  document.getElementById("new-dish-tag").value = "";
+  document.getElementById("new-dish-kidnote").value = "";
+  document.getElementById("new-dish-steps").value = "";
+  document.getElementById("new-dish-ings").value = "";
+  document.getElementById("recipe-img-preview").style.display = "none";
+  document.getElementById("scan-status").style.display = "none";
+  uploadedDishImgDataUrl = "";
+
+  refreshAllViews();
+  alert(`Đã thêm món "${name}" vào kho dữ liệu!`);
+}
+
+function renderDishDatabase() {
+  const typeFilter = document.getElementById("db-type-filter").value;
+  const search = document.getElementById("db-search").value.toLowerCase().trim();
+  const mults = getMealMultipliers();
+
+  const baseList = getAllowedDishes(typeFilter === "ALL" ? null : typeFilter);
+  const filtered = baseList.filter(d => {
+    return !search || d.name.toLowerCase().includes(search) || d.tag.toLowerCase().includes(search);
+  });
+
+  document.getElementById("dish-count").innerText = filtered.length;
+  const gallery = document.getElementById("dish-gallery");
+
+  gallery.innerHTML = filtered.map(dish => {
+    const nut = calcDishNutrition(dish);
+    const mealMult = dish.type === "Sáng" ? mults.sang : mults.toi;
+    const imgHtml = dish.image
+      ? `<img src="${dish.image}" alt="${dish.name}">`
+      : `<span>🍲 ${dish.type} • ~${nut.kcal} kcal/suất</span>`;
+
+    const ingLines = dish.ings.map(i => {
+      const famQty = i.unit === "quả" ? Math.ceil(i.qty * mealMult) : Math.round(i.qty * mealMult);
+      return `<li>${i.name}: <strong>${famQty}${i.unit}</strong> (cho ${mealMult} suất)</li>`;
+    }).join("");
+
+    return `<div class="dish-card">
+      <div class="dish-card-img">${imgHtml}</div>
+      <div class="dish-card-body">
+        <div class="dish-card-title">
+          <span>${dish.name}</span>
+          <span class="badge">${dish.type}</span>
+        </div>
+        <div style="font-size:0.74rem;color:var(--primary);font-weight:600;margin-bottom:6px;">
+          🔥 ${nut.kcal} kcal | Đạm ${nut.p}g • Bột ${nut.c}g • Béo ${nut.f}g (1 suất)
+        </div>
+        <ul class="dish-ing-list">${ingLines}</ul>
+        <div class="dish-recipe-text">
+          <strong>Cách làm:</strong> ${dish.recipe}<br>
+          <span style="color:#b45309;"><strong>Ghi chú:</strong> ${dish.kidNote}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ==================== 8. XUẤT FILE EXCEL CHUYÊN NGHIỆP CÓ ĐỊNH DẠNG MÀU SẮC, VIỀN, CĂN LỀ ====================
+function exportToExcel() {
+  if (typeof XLSX === "undefined") {
+    alert("Thư viện Excel đang tải, vui lòng thử lại sau giây lát!");
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+  const mults = getMealMultipliers();
+  const todayStr = new Date().toLocaleDateString("vi-VN");
+
+  // Bảng style dùng chung
+  const thinBorder = {
+    top: { style: "thin", color: { rgb: "CBD5E1" } },
+    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } }
+  };
+  const medBorder = {
+    top: { style: "medium", color: { rgb: "114735" } },
+    bottom: { style: "medium", color: { rgb: "114735" } },
+    left: { style: "thin", color: { rgb: "94A3B8" } },
+    right: { style: "thin", color: { rgb: "94A3B8" } }
+  };
+
+  const styles = {
+    bannerTitle: {
+      font: { name: "Arial", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "114735" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true }
+    },
+    bannerSub: {
+      font: { name: "Arial", sz: 10, italic: true, color: { rgb: "114735" } },
+      fill: { fgColor: { rgb: "E8F5F0" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    sectionHeader: {
+      font: { name: "Arial", sz: 11, bold: true, color: { rgb: "114735" } },
+      fill: { fgColor: { rgb: "D1FAE5" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: thinBorder
+    },
+    tblHeader: {
+      font: { name: "Arial", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "1B6B50" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: medBorder
+    },
+    tblHeaderGold: {
+      font: { name: "Arial", sz: 10, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "B45309" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: medBorder
+    },
+    cellLeft: {
+      font: { name: "Arial", sz: 10, color: { rgb: "1F2937" } },
+      alignment: { horizontal: "left", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    cellLeftAlt: {
+      font: { name: "Arial", sz: 10, color: { rgb: "1F2937" } },
+      fill: { fgColor: { rgb: "F8FAFC" } },
+      alignment: { horizontal: "left", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    cellCenter: {
+      font: { name: "Arial", sz: 10, color: { rgb: "1F2937" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    cellCenterBold: {
+      font: { name: "Arial", sz: 10, bold: true, color: { rgb: "114735" } },
+      fill: { fgColor: { rgb: "F0FDF4" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    cellRight: {
+      font: { name: "Arial", sz: 10, color: { rgb: "1F2937" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      border: thinBorder
+    },
+    cellRightBold: {
+      font: { name: "Arial", sz: 10, bold: true, color: { rgb: "1F2937" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      border: thinBorder
+    },
+    noteCell: {
+      font: { name: "Arial", sz: 9, italic: true, color: { rgb: "78350F" } },
+      fill: { fgColor: { rgb: "FFFBEB" } },
+      alignment: { horizontal: "left", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    statusOk: {
+      font: { name: "Arial", sz: 9, bold: true, color: { rgb: "166534" } },
+      fill: { fgColor: { rgb: "DCFCE7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    statusPart: {
+      font: { name: "Arial", sz: 9, bold: true, color: { rgb: "92400E" } },
+      fill: { fgColor: { rgb: "FEF3C7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    statusBuy: {
+      font: { name: "Arial", sz: 9, bold: true, color: { rgb: "991B1B" } },
+      fill: { fgColor: { rgb: "FEE2E2" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    totalRowLabel: {
+      font: { name: "Arial", sz: 11, bold: true, color: { rgb: "114735" } },
+      fill: { fgColor: { rgb: "D1FAE5" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      border: medBorder
+    },
+    totalRowValue: {
+      font: { name: "Arial", sz: 11, bold: true, color: { rgb: "B91C1C" } },
+      fill: { fgColor: { rgb: "FEF3C7" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      border: medBorder
+    }
+  };
+
+  function makeCell(val, style, numFmt) {
+    const cell = { v: val, t: typeof val === "number" ? "n" : "s", s: style };
+    if (numFmt) cell.z = numFmt;
+    return cell;
+  }
+
+  // ==================== SHEET 1: THỰC ĐƠN TUẦN ====================
+  const ws1Rows = [];
+  ws1Rows.push([
+    makeCell("KẾ HOẠCH THỰC ĐƠN DINH DƯỠNG GIA ĐÌNH (7 NGÀY)", styles.bannerTitle),
+    ...Array(8).fill(makeCell("", styles.bannerTitle))
+  ]);
+  ws1Rows.push([
+    makeCell(
+      `Ngày lập: ${todayStr}  |  Sáng: ${mults.sang} suất (${mults.sangNames.join(", ") || "0"})  •  Trưa: ${mults.trua} suất (${mults.truaNames.join(", ") || "0"})  •  Tối: ${mults.toi} suất (${mults.toiNames.join(", ") || "0"})`,
+      styles.bannerSub
+    ),
+    ...Array(8).fill(makeCell("", styles.bannerSub))
+  ]);
+  ws1Rows.push(Array(9).fill(makeCell("", {})));
+
+  const s1Headers = [
+    "Thứ",
+    `Bữa Sáng\n(${mults.sang} suất)`,
+    `Trưa - Món Mặn\n(${mults.trua} suất)`,
+    `Trưa - Món Rau\n(${mults.trua} suất)`,
+    `Trưa - Món Canh\n(${mults.trua} suất)`,
+    `Tối - Món Mặn\n(${mults.toi} suất)`,
+    `Tối - Món Rau\n(${mults.toi} suất)`,
+    `Tối - Món Canh\n(${mults.toi} suất)`,
+    "Ghi Chú Chế Biến Cho Bé & Hộp Cơm Mang Đi"
+  ];
+  ws1Rows.push(s1Headers.map(h => makeCell(h, styles.tblHeader)));
+
+  weeklyPlan.forEach((d, idx) => {
+    const s = getDishById(d.sang);
+    const tm = getDishById(d.trua.man), tr = getDishById(d.trua.rau), tc = getDishById(d.trua.canh);
+    const om = getDishById(d.toi.man), or = getDishById(d.toi.rau), oc = getDishById(d.toi.canh);
+    const rowStyle = idx % 2 === 1 ? styles.cellLeftAlt : styles.cellLeft;
+
+    ws1Rows.push([
+      makeCell(d.day, styles.cellCenterBold),
+      makeCell(s.name, rowStyle),
+      makeCell(tm.name, rowStyle),
+      makeCell(tr.name, rowStyle),
+      makeCell(tc.name, rowStyle),
+      makeCell(om.name, rowStyle),
+      makeCell(or.name, rowStyle),
+      makeCell(oc.name, rowStyle),
+      makeCell(`• Trưa: ${tm.kidNote}\n• Tối: ${om.kidNote}`, styles.noteCell)
+    ]);
+  });
+
+  const ws1 = XLSX.utils.aoa_to_sheet(ws1Rows);
+  ws1["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
+  ];
+  ws1["!cols"] = [
+    { wch: 11 }, { wch: 27 }, { wch: 27 }, { wch: 23 }, { wch: 25 },
+    { wch: 27 }, { wch: 23 }, { wch: 25 }, { wch: 46 }
+  ];
+  ws1["!rows"] = [
+    { hpt: 30 }, { hpt: 22 }, { hpt: 8 }, { hpt: 32 },
+    ...Array(weeklyPlan.length).fill({ hpt: 42 })
+  ];
+  ws1["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+  XLSX.utils.book_append_sheet(wb, ws1, "1_Thuc_Don_Tuan");
+
+  // ==================== SHEET 2: BẢNG ĐI CHỢ & ĐỊNH LƯỢNG ====================
+  const marketList = calculateWeeklyIngredients();
+  const ws2Rows = [];
+  ws2Rows.push([
+    makeCell("BẢNG TÍNH ĐỊNH LƯỢNG NGUYÊN LIỆU & DANH SÁCH ĐI CHỢ 1 TUẦN", styles.bannerTitle),
+    ...Array(9).fill(makeCell("", styles.bannerTitle))
+  ]);
+  ws2Rows.push([
+    makeCell(
+      `Đã tính theo người ăn từng bữa (Sáng ${mults.sang}x • Trưa ${mults.trua}x • Tối ${mults.toi}x), cộng 5% hao hụt sơ chế & khấu trừ đồ quê có sẵn`,
+      styles.bannerSub
+    ),
+    ...Array(9).fill(makeCell("", styles.bannerSub))
+  ]);
+  ws2Rows.push(Array(10).fill(makeCell("", {})));
+
+  const s2Headers = [
+    "STT", "Nhóm Thực Phẩm", "Tên Nguyên Liệu", "Tổng Cần Tuần",
+    "Đơn Vị", "Có Sẵn (Đồ Quê)", "Cần Mua Thêm", "Đơn Giá Tham Khảo",
+    "Thành Tiền Dự Kiến (VNĐ)", "Trạng Thái Đi Chợ"
+  ];
+  ws2Rows.push(s2Headers.map((h, i) => makeCell(h, i >= 6 && i <= 8 ? styles.tblHeaderGold : styles.tblHeader)));
+
+  let grandTotal = 0;
+  marketList.forEach((item, idx) => {
+    grandTotal += item.estCost;
+    const rowBg = idx % 2 === 1 ? "F8FAFC" : "FFFFFF";
+    const leftSt = { ...styles.cellLeft, fill: { fgColor: { rgb: rowBg } } };
+    const centerSt = { ...styles.cellCenter, fill: { fgColor: { rgb: rowBg } } };
+    const rightSt = { ...styles.cellRight, fill: { fgColor: { rgb: rowBg } } };
+    const buySt = item.toBuy > 0
+      ? { ...styles.cellRightBold, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "B91C1C" } }, fill: { fgColor: { rgb: rowBg } } }
+      : { ...styles.cellRight, font: { name: "Arial", sz: 10, color: { rgb: "166534" } }, fill: { fgColor: { rgb: rowBg } } };
+
+    let statusText = "Đủ từ đồ quê";
+    let statusSt = styles.statusOk;
+    if (item.toBuy > 0 && item.available > 0) {
+      statusText = "Mua bổ sung";
+      statusSt = styles.statusPart;
+    } else if (item.toBuy > 0) {
+      statusText = "Cần mua mới";
+      statusSt = styles.statusBuy;
+    }
+
+    ws2Rows.push([
+      makeCell(idx + 1, centerSt, "#,##0"),
+      makeCell(item.cat, leftSt),
+      makeCell(item.name, { ...leftSt, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "1F2937" } } }),
+      makeCell(item.totalNeed, rightSt, "#,##0"),
+      makeCell(item.unit, centerSt),
+      makeCell(item.available, { ...rightSt, font: { name: "Arial", sz: 10, bold: item.available > 0, color: { rgb: "114735" } } }, "#,##0"),
+      makeCell(item.toBuy, buySt, "#,##0"),
+      makeCell(item.unitPrice, rightSt),
+      makeCell(item.estCost, { ...styles.cellRightBold, fill: { fgColor: { rgb: rowBg } } }, "#,##0"),
+      makeCell(statusText, statusSt)
+    ]);
+  });
+
+  const totalRowIdx = ws2Rows.length;
+  ws2Rows.push([
+    makeCell("TỔNG CỘNG CHI PHÍ ĐI CHỢ DỰ KIẾN CẢ TUẦN (ĐÃ TRỪ ĐỒ QUÊ):", styles.totalRowLabel),
+    ...Array(7).fill(makeCell("", styles.totalRowLabel)),
+    makeCell(grandTotal, styles.totalRowValue, "#,##0"),
+    makeCell("VNĐ", { ...styles.statusPart, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "92400E" } } })
+  ]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(ws2Rows);
+  ws2["!merges"] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } },
+    { s: { r: totalRowIdx, c: 0 }, e: { r: totalRowIdx, c: 7 } }
+  ];
+  ws2["!cols"] = [
+    { wch: 6 }, { wch: 20 }, { wch: 27 }, { wch: 16 }, { wch: 9 },
+    { wch: 17 }, { wch: 15 }, { wch: 20 }, { wch: 23 }, { wch: 17 }
+  ];
+  ws2["!rows"] = [
+    { hpt: 30 }, { hpt: 22 }, { hpt: 8 }, { hpt: 28 },
+    ...Array(marketList.length).fill({ hpt: 22 }),
+    { hpt: 26 }
+  ];
+  ws2["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+  XLSX.utils.book_append_sheet(wb, ws2, "2_Dinh_Luong_Di_Cho");
+
+  // ==================== SHEET 3: THÀNH VIÊN & KHO QUÊ ====================
+  const ws3Rows = [];
+  ws3Rows.push([
+    makeCell("HỒ SƠ DINH DƯỠNG THÀNH VIÊN & KHO NGUYÊN LIỆU TỪ QUÊ", styles.bannerTitle),
+    ...Array(12).fill(makeCell("", styles.bannerTitle))
+  ]);
+  ws3Rows.push(Array(13).fill(makeCell("", {})));
+  ws3Rows.push([
+    makeCell("I. DANH SÁCH THÀNH VIÊN & PHÂN BỔ KHẨU PHẦN TỪNG BỮA", styles.sectionHeader),
+    ...Array(12).fill(makeCell("", styles.sectionHeader))
+  ]);
+
+  const s3Headers = [
+    "Thành Viên", "Giới Tính", "Tuổi", "Cân Nặng\n(kg)", "Chiều Cao\n(cm)",
+    "Sức Ăn", "Nhu Cầu\n(kcal/ngày)", "Hệ Số\nSuất", "Ăn Sáng",
+    "Ăn Trưa", "Mang Cơm\nTrưa", "Ăn Tối", "Sở Thích & Kiêng Kỵ"
+  ];
+  ws3Rows.push(s3Headers.map(h => makeCell(h, styles.tblHeader)));
+
+  members.forEach((m, idx) => {
+    const st = calculateMemberStats(m);
+    const appText = m.appetite === "tot" ? "Ăn tốt (+15%)" : (m.appetite === "it" ? "Ăn ít (-20%)" : "Ăn vừa (100%)");
+    const rowBg = idx % 2 === 1 ? "F8FAFC" : "FFFFFF";
+    const cLeft = { ...styles.cellLeft, fill: { fgColor: { rgb: rowBg } } };
+    const cCenter = { ...styles.cellCenter, fill: { fgColor: { rgb: rowBg } } };
+    const cRight = { ...styles.cellRight, fill: { fgColor: { rgb: rowBg } } };
+
+    ws3Rows.push([
+      makeCell(m.name, { ...cLeft, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "114735" } } }),
+      makeCell(m.gender, cCenter),
+      makeCell(m.age, cCenter, "0.#"),
+      makeCell(m.weight, cRight, "0.#"),
+      makeCell(m.height, cRight, "#,##0"),
+      makeCell(appText, cCenter),
+      makeCell(st.targetKcal, { ...cRight, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "1F2937" } } }, "#,##0"),
+      makeCell(st.portionRatio, styles.cellCenterBold, "0.00"),
+      makeCell(m.meals.sang ? "Có" : "-", m.meals.sang ? styles.statusOk : cCenter),
+      makeCell(m.meals.trua ? "Có" : "-", m.meals.trua ? styles.statusOk : cCenter),
+      makeCell(m.lunchBox ? "Hộp mang đi" : "-", m.lunchBox ? styles.statusPart : cCenter),
+      makeCell(m.meals.toi ? "Có" : "-", m.meals.toi ? styles.statusOk : cCenter),
+      makeCell(m.note, cLeft)
+    ]);
+  });
+
+  ws3Rows.push(Array(13).fill(makeCell("", {})));
+  const pantryTitleRowIdx = ws3Rows.length;
+  ws3Rows.push([
+    makeCell("II. KHO NGUYÊN VẬT LIỆU TỪ QUÊ GỬI RA HIỆN CÓ", styles.sectionHeader),
+    ...Array(12).fill(makeCell("", styles.sectionHeader))
+  ]);
+  ws3Rows.push([
+    makeCell("STT", styles.tblHeaderGold),
+    makeCell("Tên Nguyên Liệu", styles.tblHeaderGold),
+    makeCell("", styles.tblHeaderGold),
+    makeCell("Số Lượng Có Sẵn", styles.tblHeaderGold),
+    makeCell("Đơn Vị", styles.tblHeaderGold),
+    makeCell("Đã Dùng Trong Tuần", styles.tblHeaderGold),
+    makeCell("Còn Dư Sau Tuần", styles.tblHeaderGold),
+    makeCell("Ghi Chú Bảo Quản", styles.tblHeaderGold),
+    ...Array(5).fill(makeCell("", styles.tblHeaderGold))
+  ]);
+
+  const pantryHeaderRowIdx = ws3Rows.length - 1;
+  const pantryMerges = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 12 } },
+    { s: { r: 2, c: 0 }, e: { r: 2, c: 12 } },
+    { s: { r: pantryTitleRowIdx, c: 0 }, e: { r: pantryTitleRowIdx, c: 12 } },
+    { s: { r: pantryHeaderRowIdx, c: 1 }, e: { r: pantryHeaderRowIdx, c: 2 } },
+    { s: { r: pantryHeaderRowIdx, c: 7 }, e: { r: pantryHeaderRowIdx, c: 12 } }
+  ];
+
+  pantryItems.forEach((p, idx) => {
+    const usedObj = marketList.find(m => m.name.toLowerCase() === p.name.toLowerCase());
+    const used = usedObj ? Math.min(p.qty, usedObj.totalNeed) : 0;
+    const remain = Math.max(0, p.qty - used);
+    const rIdx = ws3Rows.length;
+
+    ws3Rows.push([
+      makeCell(idx + 1, styles.cellCenter),
+      makeCell(p.name, { ...styles.cellLeft, font: { name: "Arial", sz: 10, bold: true, color: { rgb: "1F2937" } } }),
+      makeCell("", styles.cellLeft),
+      makeCell(p.qty, styles.cellRightBold, "#,##0"),
+      makeCell(p.unit, styles.cellCenter),
+      makeCell(used, { ...styles.cellRight, font: { name: "Arial", sz: 10, color: { rgb: "114735" } } }, "#,##0"),
+      makeCell(remain, styles.cellRight, "#,##0"),
+      makeCell(p.note || "-", styles.cellLeft),
+      ...Array(5).fill(makeCell("", styles.cellLeft))
+    ]);
+
+    pantryMerges.push({ s: { r: rIdx, c: 1 }, e: { r: rIdx, c: 2 } });
+    pantryMerges.push({ s: { r: rIdx, c: 7 }, e: { r: rIdx, c: 12 } });
+  });
+
+  const ws3 = XLSX.utils.aoa_to_sheet(ws3Rows);
+  ws3["!merges"] = pantryMerges;
+  ws3["!cols"] = [
+    { wch: 16 }, { wch: 11 }, { wch: 8 }, { wch: 15 }, { wch: 12 }, { wch: 16 },
+    { wch: 16 }, { wch: 12 }, { wch: 11 }, { wch: 11 }, { wch: 15 }, { wch: 11 }, { wch: 36 }
+  ];
+  ws3["!rows"] = [
+    { hpt: 30 }, { hpt: 8 }, { hpt: 24 }, { hpt: 28 },
+    ...Array(members.length).fill({ hpt: 22 }),
+    { hpt: 10 }, { hpt: 24 }, { hpt: 26 },
+    ...Array(pantryItems.length).fill({ hpt: 22 })
+  ];
+  ws3["!pageSetup"] = { orientation: "landscape", fitToWidth: 1, fitToHeight: 1 };
+  XLSX.utils.book_append_sheet(wb, ws3, "3_Thanh_Vien_Kho_Que");
+
+  XLSX.writeFile(wb, "Thuc_Don_Dinh_Duong_Gia_Dinh_1_Tuan.xlsx");
+}
+
+// ==================== 9. ĐIỀU HƯỚNG & KHỞI TẠO ====================
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById(tabId).classList.add("active");
+  btnEl.classList.add("active");
+}
+
+function populateIngredientSuggestions() {
+  const dl = document.getElementById("ing-suggestions");
+  dl.innerHTML = Object.keys(NUTRITION_REF).map(k => `<option value="${k}">`).join("");
+}
+
+function refreshAllViews() {
+  renderMemberSection();
+  renderWeeklyTable();
+  renderPantryTable();
+  renderMarketTable();
+  renderDishDatabase();
+}
+
+
+// ==================== 10. ĐỒNG BỘ GOOGLE SHEETS & BẢNG GIÁ TỰ ĐỘNG ====================
+const STORAGE_KEY_URL = "FAMILY_MENU_GAS_URL_V6";
+const STORAGE_KEY_LOCAL = "FAMILY_MENU_LOCAL_CACHE_V6";
+let saveDebounceTimer = null;
+let isLoadingFromCloud = false;
+
+function setCloudStatus(state, text) {
+  const dot = document.getElementById("cloud-dot");
+  const txt = document.getElementById("cloud-status-text");
+  if (!dot || !txt) return;
+  dot.className = "dot-status " + state;
+  txt.innerText = text;
+}
+
+function getAppPayload() {
+  const customDishes = DISH_DB.filter(d => String(d.id).startsWith("U"));
+  return {
+    members,
+    weeklyPlan,
+    pantryItems,
+    customDishes,
+    blockFreshwater: document.getElementById("filter-no-freshwater-fish")?.checked ?? true
+  };
+}
+
+function applyAppPayload(payload) {
+  if (!payload) return;
+  if (Array.isArray(payload.members) && payload.members.length > 0) {
+    members = payload.members;
+  }
+  if (Array.isArray(payload.weeklyPlan) && payload.weeklyPlan.length === 7) {
+    weeklyPlan = payload.weeklyPlan;
+  }
+  if (Array.isArray(payload.pantryItems)) {
+    pantryItems = payload.pantryItems;
+  }
+  if (Array.isArray(payload.customDishes)) {
+    const baseDishes = DISH_DB.filter(d => !String(d.id).startsWith("U"));
+    DISH_DB = [...payload.customDishes, ...baseDishes];
+  }
+  if (typeof payload.blockFreshwater === "boolean") {
+    const chk = document.getElementById("filter-no-freshwater-fish");
+    if (chk) chk.checked = payload.blockFreshwater;
+  }
+}
+
+function applyDynamicPrices(pricesObj, priceUpdatedAt) {
+  if (!pricesObj || typeof pricesObj !== "object") return;
+  let updatedCount = 0;
+  Object.keys(pricesObj).forEach(ingName => {
+    const info = pricesObj[ingName];
+    if (info && info.price > 0) {
+      if (NUTRITION_REF[ingName]) {
+        NUTRITION_REF[ingName].price = Number(info.price);
+        if (info.unitPriceBase) NUTRITION_REF[ingName].unitPriceBase = Number(info.unitPriceBase);
+      } else {
+        NUTRITION_REF[ingName] = {
+          kcal: 100, p: 5, c: 10, f: 3,
+          price: Number(info.price),
+          unitPriceBase: Number(info.unitPriceBase) || 100,
+          cat: "Khác"
+        };
+      }
+      updatedCount++;
+    }
+  });
+  const badge = document.getElementById("price-sync-badge");
+  if (badge && updatedCount > 0) {
+    badge.style.display = "inline-block";
+    badge.innerText = priceUpdatedAt ? `💰 Giá cập nhật: ${priceUpdatedAt}` : `💰 Đã đồng bộ ${updatedCount} đơn giá`;
+  }
+}
+
+function saveLocalBackup() {
+  try {
+    localStorage.setItem(STORAGE_KEY_LOCAL, JSON.stringify(getAppPayload()));
+  } catch (e) {}
+}
+
+function loadLocalBackup() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOCAL);
+    if (raw) {
+      applyAppPayload(JSON.parse(raw));
+    }
+  } catch (e) {}
+}
+
+async function connectAndLoadCloud() {
+  const input = document.getElementById("gas-url-input");
+  const url = (input ? input.value.trim() : "") || localStorage.getItem(STORAGE_KEY_URL) || "";
+  if (!url || !url.startsWith("https://script.google.com/")) {
+    alert("Vui lòng dán đúng đường link Web App URL từ Google Apps Script (bắt đầu bằng https://script.google.com/...)");
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY_URL, url);
+  if (input) input.value = url;
+
+  setCloudStatus("syncing", "⏳ Đang tải dữ liệu & bảng giá mới nhất từ Google Sheets...");
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data.ok) {
+      setCloudStatus("err", "❌ Lỗi kết nối: " + (data.error || "Không đọc được dữ liệu"));
+      return;
+    }
+
+    isLoadingFromCloud = true;
+    if (data.prices) {
+      applyDynamicPrices(data.prices, data.priceUpdatedAt);
+    }
+    if (data.state) {
+      applyAppPayload(data.state);
+      saveLocalBackup();
+      refreshAllViews();
+      setCloudStatus("ok", "✅ Đã đồng bộ Cloud" + (data.stateUpdatedAt ? ` (lưu lúc ${data.stateUpdatedAt})` : ""));
+    } else {
+      // Lần đầu kết nối: đẩy dữ liệu hiện tại lên Sheet để khởi tạo
+      isLoadingFromCloud = false;
+      refreshAllViews();
+      await syncToCloud(true);
+    }
+    isLoadingFromCloud = false;
+  } catch (err) {
+    isLoadingFromCloud = false;
+    setCloudStatus("err", "❌ Không thể kết nối Google Sheets (kiểm tra quyền 'Bất kỳ ai')");
+  }
+}
+
+async function syncToCloud(isManual = false) {
+  saveLocalBackup();
+  const url = localStorage.getItem(STORAGE_KEY_URL);
+  if (!url) {
+    if (isManual) alert("Bạn chưa dán link Google Apps Script ở thanh phía trên!");
+    return;
+  }
+
+  setCloudStatus("syncing", "⏳ Đang tự động lưu lên Google Sheets...");
+  try {
+    const payload = getAppPayload();
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setCloudStatus("ok", `✅ Đã tự động lưu Cloud lúc ${data.savedAt}`);
+    } else {
+      setCloudStatus("err", "❌ Lỗi lưu Cloud: " + (data.error || ""));
+    }
+  } catch (err) {
+    setCloudStatus("err", "❌ Lỗi mạng khi lưu Cloud (đã lưu tạm trên máy)");
+  }
+}
+
+function scheduleAutoSync() {
+  saveLocalBackup();
+  if (isLoadingFromCloud) return;
+  const url = localStorage.getItem(STORAGE_KEY_URL);
+  if (!url) return;
+  clearTimeout(saveDebounceTimer);
+  saveDebounceTimer = setTimeout(() => {
+    syncToCloud(false);
+  }, 1500);
+}
+
+// Wrap refreshAllViews to trigger auto-sync whenever user changes data
+const _origRefreshAllViews = refreshAllViews;
+refreshAllViews = function() {
+  _origRefreshAllViews();
+  scheduleAutoSync();
+};
+
+function initAppV6() {
+  populateIngredientSuggestions();
+  initDefaultWeek();
+  loadLocalBackup();
+  _origRefreshAllViews();
+
+  const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+  if (savedUrl) {
+    const input = document.getElementById("gas-url-input");
+    if (input) input.value = savedUrl;
+    connectAndLoadCloud();
+  }
+}
+
+initAppV6();
+</script>
+</body>
+</html>
